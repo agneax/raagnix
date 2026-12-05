@@ -13,18 +13,31 @@ import (
 	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
 )
 
-type lyricsState struct {
-	load          task
-	videoID       string
-	total         time.Duration
-	text          string
-	synced        []lyrics.Line
-	footer        string
-	err           string
+type lyricsFollow struct {
 	followed      int
 	centerPending bool
 	settled       bool
-	explain       bool
+}
+
+func (f *lyricsFollow) reset(scroll *ui.ScrollState) {
+	f.followed = -1
+	f.centerPending, f.settled = false, false
+	if scroll != nil {
+		scroll.Y = 0
+	}
+}
+
+type lyricsState struct {
+	load    task
+	videoID string
+	total   time.Duration
+	text    string
+	synced  []lyrics.Line
+	footer  string
+	err     string
+	lyricsFollow
+	mini    lyricsFollow
+	explain bool
 }
 
 type loadedLyrics struct {
@@ -41,9 +54,9 @@ func (a *app) loadLyrics() {
 		return
 	}
 	if again := l.videoID == id; !again {
-		l.text, l.footer, l.err, l.synced, l.followed = "", "", "", nil, -1
-		a.nowPlaying.lyricsScroll.Y = 0
-		l.centerPending, l.settled = false, false
+		l.text, l.footer, l.err, l.synced = "", "", "", nil
+		l.lyricsFollow.reset(&a.nowPlaying.lyricsScroll)
+		l.mini.reset(&a.nowPlaying.miniLyricsScroll)
 	}
 	client, total := a.client(), a.total
 	item := a.current
@@ -170,7 +183,7 @@ func findLyrics(ctx context.Context, lookup lyrics.Source, client *youtube.Clien
 	return found, nil
 }
 
-func (a *app) lyricsView(c *ui.Context) {
+func (a *app) lyricsView(c *ui.Context, compact bool) {
 	sc := m3.Of(c).Scheme
 	l := &a.nowPlaying.lyrics
 	switch {
@@ -185,7 +198,7 @@ func (a *app) lyricsView(c *ui.Context) {
 			a.lyricsModes(c, synced)
 		}
 		if synced {
-			a.syncedLyrics(c)
+			a.syncedLyrics(c, compact)
 			return
 		}
 		ui.Scroll(c).Grow(1).Padding(24, 32, 40).Children(func() {
@@ -202,13 +215,14 @@ func (a *app) lyricsView(c *ui.Context) {
 func (a *app) lyricsModes(c *ui.Context, synced bool) {
 	sc := m3.Of(c).Scheme
 	l := &a.nowPlaying.lyrics
-	ui.Row(c).Padding(0, 16, 0).Gap(18).AlignItems(ui.Center).Children(func() {
+	ui.Row(c).Padding(0, 16, 4).Gap(18).AlignItems(ui.Center).Children(func() {
 		ui.Icon(c, m3.IconSchedule).FontSize(18).TextColor(sc.OnSurfaceVariant)
 		on := synced
 		if m3.CompactSwitch(c, &on, "Synced lyrics").Tooltip("Synced lyrics").Changed() {
 			a.settings.StaticLyrics = !on
 			if !a.settings.StaticLyrics {
 				l.followed, l.settled = -1, false
+				l.mini.followed, l.mini.settled = -1, false
 			}
 			a.saveSettings()
 		}
@@ -254,20 +268,23 @@ const lyricMeasure = 620
 
 const lyricFade = 64
 
-func (a *app) syncedLyrics(c *ui.Context) {
+func (a *app) syncedLyrics(c *ui.Context, compact bool) {
 	sc := m3.Of(c).Scheme
 	l := &a.nowPlaying.lyrics
-	scroll := &a.nowPlaying.lyricsScroll
+	follow, scroll := &l.lyricsFollow, &a.nowPlaying.lyricsScroll
+	if compact {
+		follow, scroll = &l.mini, &a.nowPlaying.miniLyricsScroll
+	}
 	at := a.playbackPosition()
 	if a.player.Playing() {
 		c.AnimationFrame()
 	}
 	now := lyrics.IndexAt(l.synced, at)
-	if l.followed != now {
-		l.followed, l.centerPending = now, true
+	if follow.followed != now {
+		follow.followed, follow.centerPending = now, true
 	}
-	if now <= 0 && l.centerPending {
-		l.centerPending, l.settled = false, false
+	if now <= 0 && follow.centerPending {
+		follow.centerPending, follow.settled = false, false
 		scroll.Y = 0
 	}
 	viewport := ui.Rect{}
@@ -275,17 +292,24 @@ func (a *app) syncedLyrics(c *ui.Context) {
 		view := ui.Scroll(c.Key("lyrics")).TrackScroll(scroll).Grow(1)
 		viewport = view.LayoutBounds()
 		pad := max(viewport.H/2-48, 40)
+		if compact {
+			pad = max(viewport.H/2-28, 24)
+		}
 		view.Padding(pad, 16, pad).Children(func() {
 			ui.Column(c).FillWidth().MaxWidth(lyricMeasure).AlignSelf(ui.Center).Children(func() {
 				for i, line := range l.synced {
-					a.lyricLine(c, line, at, i, now, scroll, viewport, sc)
+					a.lyricLine(c, line, at, i, now, follow, scroll, viewport, sc, compact)
 				}
 			})
 		})
+		fade := float32(lyricFade)
+		if compact && viewport.H > 0 {
+			fade = min(fade, max(viewport.H/5, 16))
+		}
 		surface := panelSurface(sc)
-		ui.Box(c).Absolute().Top(0).Left(0).Right(0).Height(lyricFade).PassThrough().
+		ui.Box(c).Absolute().Top(0).Left(0).Right(0).Height(fade).PassThrough().
 			Gradient(surface, ui.Transparent, 180)
-		ui.Box(c).Absolute().Bottom(0).Left(0).Right(0).Height(lyricFade).PassThrough().
+		ui.Box(c).Absolute().Bottom(0).Left(0).Right(0).Height(fade).PassThrough().
 			Gradient(ui.Transparent, surface, 180)
 	})
 }
@@ -338,8 +362,7 @@ func lyricWords(line lyrics.Line, at time.Duration, lit ui.Color, glow ...ui.Col
 	return spans
 }
 
-func (a *app) lyricLine(c *ui.Context, line lyrics.Line, at time.Duration, i, now int, scroll *ui.ScrollState, viewport ui.Rect, sc m3.Scheme) {
-	l := &a.nowPlaying.lyrics
+func (a *app) lyricLine(c *ui.Context, line lyrics.Line, at time.Duration, i, now int, follow *lyricsFollow, scroll *ui.ScrollState, viewport ui.Rect, sc m3.Scheme, compact bool) {
 	distance := i - now
 	if distance < 0 {
 		distance = -distance
@@ -359,8 +382,13 @@ func (a *app) lyricLine(c *ui.Context, line lyrics.Line, at time.Duration, i, no
 		targetGlow = 1
 	}
 
-	row := ui.ButtonBase(c.Key(i)).FillWidth().Padding(10, 16).Radius(m3.Large).Justify(ui.Start).
+	row := ui.ButtonBase(c.Key(i)).FillWidth().Radius(m3.Large).Justify(ui.Start).
 		Cursor(ui.CursorPointer).Label(text)
+	if compact {
+		row.Padding(6, 12)
+	} else {
+		row.Padding(10, 16)
+	}
 	row.Background(m3.StateFill(ui.Transparent, lit, row.Hovered(), row.Pressed(), row.FocusVisible()))
 
 	glow := float32(0)
@@ -375,12 +403,16 @@ func (a *app) lyricLine(c *ui.Context, line lyrics.Line, at time.Duration, i, no
 	glowColor := sc.Primary.Alpha(0.65 * glow)
 	glowBlur := float32(14 * glow)
 
+	style := m3.HeadlineMedium
+	if compact {
+		style = m3.TitleMedium
+	}
 	row.Children(func() {
 		if len(line.Words) > 0 {
-			m3.EmphasizedRichText(c, m3.HeadlineMedium, lyricWords(line, at, lit, glowColor)...).FontWeight(800).LineHeight(1.3)
+			m3.EmphasizedRichText(c, style, lyricWords(line, at, lit, glowColor)...).FontWeight(800).LineHeight(1.3)
 			return
 		}
-		txt := m3.EmphasizedText(c, m3.HeadlineMedium, text).FontWeight(800).TextColor(lit).LineHeight(1.3)
+		txt := m3.EmphasizedText(c, style, text).FontWeight(800).TextColor(lit).LineHeight(1.3)
 		if glow > 0.02 {
 			txt.TextShadow(0, 0, glowBlur, glowColor)
 		}
@@ -388,19 +420,19 @@ func (a *app) lyricLine(c *ui.Context, line lyrics.Line, at time.Duration, i, no
 	if row.Clicked() {
 		a.seek(line.At)
 	}
-	if i == now && l.centerPending {
+	if i == now && follow.centerPending {
 		bounds := row.LayoutBounds()
 		if bounds.H > 0 && viewport.H > 0 {
 			off := (bounds.Y + bounds.H/2) - (viewport.Y + viewport.H/2)
 			switch {
-			case !l.settled:
+			case !follow.settled:
 				if max(off, -off) > centeredWithinDIPs {
 					scroll.Y += off
 				} else {
-					l.settled, l.centerPending = true, false
+					follow.settled, follow.centerPending = true, false
 				}
 			default:
-				l.centerPending = false
+				follow.centerPending = false
 				scroll.ScrollTo(0, scroll.Y+off, lyricScroll)
 			}
 		}

@@ -50,6 +50,7 @@ type nowPlayingState struct {
 	volumePopup          bool
 	lyrics               lyricsState
 	lyricsScroll         ui.ScrollState
+	miniLyricsScroll     ui.ScrollState
 	details              detailsState
 	related              relatedState
 	relatedList          ui.ListState
@@ -569,7 +570,7 @@ func (a *app) sidePanel(c *ui.Context, wide, compactQueue bool) {
 			if a.current.IsEpisode() {
 				a.detailsView(c)
 			} else {
-				a.lyricsView(c)
+				a.lyricsView(c, compactQueue)
 			}
 		case tabRelated:
 			a.relatedView(c)

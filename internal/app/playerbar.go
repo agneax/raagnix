@@ -1,6 +1,7 @@
 package app
 
 import (
+	"runtime"
 	"strconv"
 	"time"
 
@@ -409,7 +410,7 @@ func (a *app) playerBar(c *ui.Context) {
 		Height(height).Padding(padV, padH, padV, padH).Gap(16).AlignItems(ui.Center).
 		Background(sc.SurfaceContainerHighest).
 		BorderWidth(1, 0, 0, 0).BorderColor(sc.OutlineVariant.Alpha(0.25))
-	if mobile {
+	if mobile || runtime.GOOS == "linux" {
 		bar.Radius(0)
 	} else {
 		bar.Radius(20)

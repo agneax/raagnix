@@ -4,19 +4,26 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
-import android.media.AudioAttributes;
 import android.media.AudioManager;
-import android.media.MediaPlayer;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.PowerManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import androidx.annotation.OptIn;
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -28,8 +35,6 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -38,21 +43,21 @@ public class MainActivity extends Activity {
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
     private WebView webView;
-    private MediaPlayer mediaPlayer;
+    private ExoPlayer exoPlayer;
     private final ExecutorService executor = Executors.newCachedThreadPool();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private volatile boolean isPrepared = false;
     private volatile int currentPlayToken = 0;
     private volatile String cachedVisitorData = "";
 
     private final Runnable progressRunnable = new Runnable() {
         @Override
         public void run() {
-            if (mediaPlayer != null && isPrepared) {
+            if (exoPlayer != null) {
                 try {
-                    boolean playing = mediaPlayer.isPlaying();
-                    double pos = mediaPlayer.getCurrentPosition() / 1000.0;
-                    double dur = Math.max(0, mediaPlayer.getDuration() / 1000.0);
+                    boolean playing = exoPlayer.isPlaying();
+                    double pos = Math.max(0, exoPlayer.getCurrentPosition() / 1000.0);
+                    long rawDur = exoPlayer.getDuration();
+                    double dur = rawDur > 0 && rawDur != C.TIME_UNSET ? rawDur / 1000.0 : 0;
                     evalJS("window.__onPlayerProgress && window.__onPlayerProgress(" + pos + "," + dur + "," + playing + ");");
                 } catch (Exception ignored) {
                 }
@@ -67,6 +72,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         webView = new WebView(this);
+        webView.setFitsSystemWindows(true);
         webView.setBackgroundColor(Color.parseColor("#0c0907"));
 
         WebSettings settings = webView.getSettings();
@@ -96,14 +102,12 @@ public class MainActivity extends Activity {
     }
 
     private void releasePlayer() {
-        isPrepared = false;
-        if (mediaPlayer != null) {
+        if (exoPlayer != null) {
             try {
-                mediaPlayer.reset();
-                mediaPlayer.release();
+                exoPlayer.release();
             } catch (Exception ignored) {
             }
-            mediaPlayer = null;
+            exoPlayer = null;
         }
     }
 
@@ -156,7 +160,7 @@ public class MainActivity extends Activity {
                     conn.setRequestMethod("GET");
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(15000);
-                    conn.setRequestProperty("User-Agent", "Raagnix/1.2.3 (Android)");
+                    conn.setRequestProperty("User-Agent", "Raagnix/1.2.4 (Android)");
                     int code = conn.getResponseCode();
                     InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
                     String body = readAll(is);
@@ -186,7 +190,7 @@ public class MainActivity extends Activity {
                     }
                     mainHandler.post(() -> {
                         if (token != currentPlayToken) return;
-                        startMediaPlayer(streamUrl, token);
+                        startExoPlayer(streamUrl, token);
                     });
                 } catch (Exception e) {
                     if (token != currentPlayToken) return;
@@ -199,8 +203,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void pause() {
             mainHandler.post(() -> {
-                if (mediaPlayer != null && isPrepared && mediaPlayer.isPlaying()) {
-                    mediaPlayer.pause();
+                if (exoPlayer != null) {
+                    exoPlayer.pause();
                     evalJS("window.__onPlayerState && window.__onPlayerState(false);");
                 }
             });
@@ -209,8 +213,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void resume() {
             mainHandler.post(() -> {
-                if (mediaPlayer != null && isPrepared && !mediaPlayer.isPlaying()) {
-                    mediaPlayer.start();
+                if (exoPlayer != null) {
+                    exoPlayer.play();
                     evalJS("window.__onPlayerState && window.__onPlayerState(true);");
                 }
             });
@@ -219,8 +223,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void seekTo(final int seconds) {
             mainHandler.post(() -> {
-                if (mediaPlayer != null && isPrepared) {
-                    mediaPlayer.seekTo(Math.max(0, seconds * 1000));
+                if (exoPlayer != null) {
+                    exoPlayer.seekTo(Math.max(0L, seconds * 1000L));
                 }
             });
         }
@@ -228,47 +232,62 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setVolume(final float vol) {
             mainHandler.post(() -> {
-                if (mediaPlayer != null) {
-                    float v = Math.max(0f, Math.min(1f, vol));
-                    mediaPlayer.setVolume(v, v);
+                if (exoPlayer != null) {
+                    exoPlayer.setVolume(Math.max(0f, Math.min(1f, vol)));
                 }
             });
         }
     }
 
-    private void startMediaPlayer(final String streamUrl, final int token) {
+    @OptIn(markerClass = UnstableApi.class)
+    private void startExoPlayer(final String streamUrl, final int token) {
         releasePlayer();
         try {
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (am != null) {
                 am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
             }
-            mediaPlayer = new MediaPlayer();
-            mediaPlayer.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
-            mediaPlayer.setAudioAttributes(new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build());
-            Map<String, String> headers = new HashMap<>();
-            headers.put("User-Agent", BROWSER_UA);
-            mediaPlayer.setDataSource(this, Uri.parse(streamUrl), headers);
-            mediaPlayer.setOnPreparedListener(mp -> {
-                if (token != currentPlayToken) return;
-                isPrepared = true;
-                mp.start();
-                double dur = Math.max(0, mp.getDuration() / 1000.0);
-                evalJS("window.__onPlayerReady && window.__onPlayerReady(" + dur + ");");
+            DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
+                    .setUserAgent(BROWSER_UA)
+                    .setAllowCrossProtocolRedirects(true)
+                    .setConnectTimeoutMs(15000)
+                    .setReadTimeoutMs(20000);
+
+            exoPlayer = new ExoPlayer.Builder(this)
+                    .setMediaSourceFactory(new DefaultMediaSourceFactory(httpFactory))
+                    .build();
+
+            AudioAttributes attrs = new AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_MUSIC)
+                    .build();
+            exoPlayer.setAudioAttributes(attrs, true);
+            exoPlayer.setWakeMode(C.WAKE_MODE_NETWORK);
+
+            exoPlayer.addListener(new Player.Listener() {
+                @Override
+                public void onPlaybackStateChanged(int state) {
+                    if (token != currentPlayToken) return;
+                    if (state == Player.STATE_READY) {
+                        long rawDur = exoPlayer.getDuration();
+                        double dur = rawDur > 0 && rawDur != C.TIME_UNSET ? rawDur / 1000.0 : 0;
+                        evalJS("window.__onPlayerReady && window.__onPlayerReady(" + dur + ");");
+                    } else if (state == Player.STATE_ENDED) {
+                        evalJS("window.__onPlayerEnded && window.__onPlayerEnded();");
+                    }
+                }
+
+                @Override
+                public void onPlayerError(PlaybackException error) {
+                    if (token != currentPlayToken) return;
+                    String msg = error.getMessage() != null ? error.getMessage() : "ExoPlayer error";
+                    evalJS("window.__onPlayerError && window.__onPlayerError(" + JSONObject.quote(msg) + ");");
+                }
             });
-            mediaPlayer.setOnCompletionListener(mp -> {
-                if (token != currentPlayToken) return;
-                evalJS("window.__onPlayerEnded && window.__onPlayerEnded();");
-            });
-            mediaPlayer.setOnErrorListener((mp, what, extra) -> {
-                if (token != currentPlayToken) return true;
-                evalJS("window.__onPlayerError && window.__onPlayerError('Stream error (" + what + "/" + extra + ")');");
-                return true;
-            });
-            mediaPlayer.prepareAsync();
+
+            exoPlayer.setMediaItem(MediaItem.fromUri(streamUrl));
+            exoPlayer.prepare();
+            exoPlayer.play();
         } catch (Exception e) {
             evalJS("window.__onPlayerError && window.__onPlayerError(" + JSONObject.quote(e.getMessage() != null ? e.getMessage() : "Audio init failed") + ");");
         }
@@ -291,7 +310,7 @@ public class MainActivity extends Activity {
         return cachedVisitorData;
     }
 
-    private String resolveAudioStream(String videoId) throws Exception {
+    private String resolveAudioStream(String videoId) {
         String visitorData = ensureVisitorData();
         String[] bases = {
                 "https://www.youtube.com/youtubei/v1/",

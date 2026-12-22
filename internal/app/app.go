@@ -60,6 +60,7 @@ type app struct {
 	lanSyncBusy          bool
 
 	desktop      *desktop
+	linuxShape   linuxShapeState
 	router       *ui.Router
 	player       *player.Player
 	media        systemmedia.Session

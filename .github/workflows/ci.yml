@@ -168,6 +168,7 @@ jobs:
       - name: Build macOS Universal
         run: |
           version="$(jq -r .version mygo.json)"
+          rm -rf resources/darwin-arm64 resources/darwin-amd64
           ./scripts/fetch-tools.sh --minimal darwin-arm64
           ./scripts/fetch-tools.sh --minimal darwin-amd64
           go tool mygo build -o dist -platform darwin/universal -skip-dmg

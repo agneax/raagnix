@@ -21,9 +21,23 @@
 
 ### Screenshots
 
-| Full-Screen 3D Album Art | Full-Screen Synced Lyrics |
+| Home (Desktop) | Responsive Mobile (`390×844`) |
 | :---: | :---: |
-| ![Full-Screen 3D Album Art](./assets/full%20screen%20art.png) | ![Full-Screen Synced Lyrics](./assets/full%20screen%20lyrics.png) |
+| ![Raagnix Home](./screenshots/showcase/01-home.png) | ![Raagnix Mobile](./screenshots/mobile.png) |
+
+| Explore | Now Playing |
+| :---: | :---: |
+| ![Explore](./screenshots/showcase/03-explore.png) | ![Now Playing](./screenshots/showcase/06-now-playing.png) |
+
+| Full-Screen Synced Lyrics | Up Next Queue |
+| :---: | :---: |
+| ![Full-Screen Synced Lyrics](./screenshots/showcase/07-lyrics.png) | ![Up Next Queue](./screenshots/showcase/08-queue.png) |
+
+| Settings & Appearance |
+| :---: |
+| ![Settings](./screenshots/showcase/02-settings.png) |
+
+[Watch the UI walkthrough screen recording](./screenshots/raagnix-demo.mp4)
 
 ---
 
@@ -34,7 +48,8 @@
 - **Full-Screen 3D Art & Synced Lyrics**: Switch between cursor-reactive 3D tilted album art with specular highlight and big left-aligned synced lyrics with click-to-seek navigation.
 - **Podcasts & Saved Music**: Browse podcast shows and episodes, explore music, and keep a local Saved collection from a unified navigation rail and `⌘K` search bar.
 - **10-Band Equalizer & Audio Controls**: Real-time 10-band EQ (`31 Hz – 16 kHz`) with presets, loudness normalization, configurable track crossfade, playback speed, and audio output switching.
-- **Raagnix Ember Theme**: Warm ember-orange dark defaults, eight named accent colors, Material You palettes, album artwork color extraction, and Matugen support.
+- **Raagnix Ember Theme & Rounded-Square Icon**: Warm ember-orange dark defaults, eight named accent colors, Material You palettes, album artwork color extraction, Matugen support, and a rounded-square SVG app icon (`assets/icon.svg`).
+- **Responsive Mobile & Compact Layout**: Adapts below `700px` width to a fixed bottom navigation bar, compact `76px` mini player bar, and mobile-sized hero and shelf cards.
 - **Offline Cache, Downloads & Listening Stats**: Automatic song caching, offline track downloads, and on-device listening history.
 - **Release Update Notifications**: Checks `agneax/raagnix` release tags and opens [`desktop.raagnix.fun/update`](https://desktop.raagnix.fun/update) when a newer version is available.
 
@@ -96,13 +111,13 @@ Prebuilt installers and packages are published directly on [GitHub Releases](htt
    go tool mygo build -platform linux/amd64
    ```
    Output artifacts are written to `build/` (configured in [mygo.json](./mygo.json)).
-   Install the Debian package with `sudo apt install ./build/linux-amd64/raagnix_1.1.1_amd64.deb`.
+   Install the Debian package with `sudo apt install ./build/linux-amd64/raagnix_1.2.0_amd64.deb`.
 
 ## Interface preview
 
 ![Raagnix home screen](screenshots/home.png)
 
-[Watch the short screen recording](screenshots/raagnix-demo.mp4).
+[Watch the UI walkthrough screen recording](screenshots/raagnix-demo.mp4).
 
 ---
 

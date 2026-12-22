@@ -31,9 +31,13 @@ desktop app can be compared with the same reference after each pass.
 5. **Settings and overlays** — glass setting groups, eight accent swatches,
    equalizer controls, searchable categories, queue, command palette, dialogs,
    and toasts using the same warm surface, border and corner rules.
-6. **Identity and packaging** — Raagnix names, icons, protocol IDs, commands,
-   package files, workflows and Markdown docs; no previous product identifiers
-   in active source or packaged output.
+6. **Identity, icon, and packaging** — Raagnix names, rounded-square SVG icon
+   (`assets/icon.svg`, `resources/icon.svg`), protocol IDs, commands, package
+   files, workflows and Markdown docs; no previous product identifiers in
+   active source or packaged output.
+7. **Responsive mobile layout** — Below `700px` width, switch the desktop rail
+   to a `64px` bottom navigation bar, compact `76px` player bar, and
+   mobile-scaled hero and `148px` shelf cards.
 
 ## Verification
 

@@ -51,10 +51,12 @@ func (a *app) homeWelcome(c *ui.Context) {
 		if sc.Dark {
 			eybBg, eybBorder, eybText = ui.RGB(255, 240, 225).Alpha(0.08), ui.RGB(255, 230, 210).Alpha(0.16), ui.RGB(255, 255, 255)
 		}
-		ui.Row(c).Padding(6, 14).Gap(8).AlignItems(ui.Center).Radius(m3.Full).
-			Background(eybBg).Border(1, eybBorder).Children(func() {
-			ui.Icon(c, m3.IconFire).FontSize(14).TextColor(sc.Primary)
-			m3.EmphasizedText(c, m3.LabelMedium, "NOW IGNITING").LetterSpacing(1.1).TextColor(eybText)
+		ui.Row(c).FillWidth().Children(func() {
+			ui.Row(c).Padding(6, 14).Gap(8).AlignItems(ui.Center).Radius(m3.Full).
+				Background(eybBg).Border(1, eybBorder).Children(func() {
+				ui.Icon(c, m3.IconFire).FontSize(14).TextColor(sc.Primary)
+				m3.EmphasizedText(c, m3.LabelMedium, "NOW IGNITING").LetterSpacing(1.1).TextColor(eybText)
+			})
 		})
 		m3.EmphasizedText(c, titleRole, greeting(time.Now())+", Agni.").MaxLines(1).TextColor(sc.OnSurface)
 		copy := "Your daily mix is warming up from your Home feed."

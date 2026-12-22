@@ -270,12 +270,23 @@ function textOf(runsObj) {
   return "";
 }
 
+function hiResThumb(url, size = 640) {
+  if (!url) return "";
+  if (url.includes("googleusercontent.com") || url.includes("ggpht.com")) {
+    return url.replace(/=w\d+-h\d+[^&]*/i, `=w${size}-h${size}-l90-rj`);
+  }
+  if (url.includes("i.ytimg.com/vi/")) {
+    return url.replace(/\/(default|mqdefault|hqdefault)\.(jpg|webp)/i, "/sddefault.$2");
+  }
+  return url;
+}
+
 function thumbOf(obj) {
   const arr = obj?.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails
     || obj?.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails
     || obj?.thumbnails || [];
   if (!arr.length) return "";
-  return arr[arr.length - 1].url || arr[0].url || "";
+  return hiResThumb(arr[arr.length - 1].url || arr[0].url || "", 640);
 }
 
 function navTarget(ep) {

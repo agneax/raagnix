@@ -12,14 +12,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/proc"
+	"github.com/agneax/raagnix/internal/proc"
 )
 
 var ErrNoBrowser = errors.New("no Chrome, Edge, Brave, Helium, Vivaldi, Chromium, Firefox or Zen browser was found")
 
 var ErrNeedsHostAccess = errors.New("the Flatpak may not start programs outside its sandbox")
 
-const HostAccessCommand = "flatpak override --user --talk-name=org.freedesktop.Flatpak echo.music.iad1tya"
+const HostAccessCommand = "flatpak override --user --talk-name=org.freedesktop.Flatpak fun.raagnix.desktop"
 
 var errFirefoxNeedsYtDlp = errors.New("signing in with Firefox or Zen needs yt-dlp")
 

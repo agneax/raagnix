@@ -10,7 +10,7 @@ import (
 
 	sentrygo "github.com/getsentry/sentry-go"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/applog"
+	"github.com/agneax/raagnix/internal/applog"
 )
 
 const Timeout = 10 * time.Second
@@ -23,13 +23,13 @@ func New(dsn, release string) (*Client, error) {
 	tag := ""
 	environment := "development"
 	if release != "" {
-		tag, environment = "echomusic@"+release, "production"
+		tag, environment = "raagnix@"+release, "production"
 	}
 	sdk, err := sentrygo.NewClient(sentrygo.ClientOptions{
 		Dsn:              dsn,
 		Release:          tag,
 		Environment:      environment,
-		ServerName:       "echomusic",
+		ServerName:       "raagnix",
 		AttachStacktrace: false,
 		EnableTracing:    false,
 	})
@@ -96,7 +96,7 @@ func parseFrames(stack string) []sentrygo.Frame {
 			Filename: file,
 			Function: functionName(function),
 			Lineno:   line,
-			InApp:    strings.Contains(function, "github.com/EchoMusicApp/Echo-Music") || strings.HasPrefix(function, "main."),
+			InApp:    strings.Contains(function, "github.com/agneax/raagnix") || strings.HasPrefix(function, "main."),
 		})
 		i++
 	}

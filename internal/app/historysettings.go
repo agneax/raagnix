@@ -5,14 +5,14 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/history"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
+	"github.com/agneax/raagnix/internal/history"
+	"github.com/agneax/raagnix/internal/m3"
 )
 
 func (a *app) historyCard(c *ui.Context) {
 	a.settingsCard(c, "Listening history", m3.IconHistory, func() {
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
-			body := fmt.Sprintf("%d plays are kept on this device, for the stats. Echo Music keeps the latest %d.", len(a.history), history.MaxEntries)
+			body := fmt.Sprintf("%d plays are kept on this device, for the stats. Raagnix keeps the latest %d.", len(a.history), history.MaxEntries)
 			if len(a.history) == 0 {
 				body = "No plays are kept on this device."
 			}

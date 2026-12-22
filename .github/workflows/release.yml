@@ -200,12 +200,12 @@ jobs:
           case "${{ matrix.platform }}" in
             darwin-*)
               dmg="$(find "dist/${{ matrix.platform }}" -maxdepth 1 -name '*.dmg')"
-              cp "$dmg" "artifacts/Echo-Music-${VERSION}-macos-${arch}.dmg"
+              cp "$dmg" "artifacts/Raagnix-Music-${VERSION}-macos-${arch}.dmg"
               ;;
             windows-*)
               installer="$(find "dist/${{ matrix.platform }}" -maxdepth 1 -name '*-setup-*.exe')"
-              cp "$installer" "artifacts/Echo-Music-${VERSION}-windows-${arch}-setup.exe"
-              python3 - "dist/${{ matrix.platform }}" "artifacts/Echo-Music-${VERSION}-windows-${arch}-portable.zip" <<'PY'
+              cp "$installer" "artifacts/Raagnix-Music-${VERSION}-windows-${arch}-setup.exe"
+              python3 - "dist/${{ matrix.platform }}" "artifacts/Raagnix-Music-${VERSION}-windows-${arch}-portable.zip" <<'PY'
           from pathlib import Path
           import sys
           from zipfile import ZIP_DEFLATED, ZipFile
@@ -224,7 +224,7 @@ jobs:
                       or ("-setup-" in relative.name and path.suffix == ".exe")
                   ):
                       continue
-                  archive.write(path, Path("Echo Music") / relative)
+                  archive.write(path, Path("Raagnix") / relative)
           PY
               ;;
             linux-*)
@@ -235,7 +235,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: echomusic-${{ matrix.platform }}
+          name: raagnix-${{ matrix.platform }}
           path: artifacts/*
           if-no-files-found: error
 
@@ -251,7 +251,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          pattern: echomusic-*
+          pattern: raagnix-*
           path: artifacts
           merge-multiple: true
 
@@ -269,9 +269,9 @@ jobs:
             on' CHANGELOG.md > changelog-section.md
 
           {
-            echo "## Echo Music Desktop $VERSION"
+            echo "## Raagnix $VERSION"
             echo
-            echo "Official native desktop client for **Echo Music**, built in Go with hardware-accelerated rendering and zero Electron overhead."
+            echo "Official native desktop client for **Raagnix**, built in Go with hardware-accelerated rendering and zero Electron overhead."
             echo
             if [ -s changelog-section.md ]; then
               echo "### What's New in $VERSION"
@@ -281,18 +281,18 @@ jobs:
             cat <<'EOF'
           ### Downloads
           - **macOS** (`universal` — Apple Silicon & Intel): `.dmg`
-          - **Windows** (`amd64`): `-setup.exe` (NSIS installer) and `-portable.zip` (extract and run `Echo Music.exe`)
+          - **Windows** (`amd64`): `-setup.exe` (NSIS installer) and `-portable.zip` (extract and run `Raagnix.exe`)
           - **Linux** (`amd64`, `arm64`): `.deb`, `.rpm`, `.flatpak`, `.AppImage`, and `.tar.gz`
           - All builds bundle `ffmpeg`, `yt-dlp`, and `QuickJS`. Verify downloads with `SHA256SUMS.txt`.
           EOF
           } > release-notes.md
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "Echo Music Desktop $VERSION" --notes-file release-notes.md
+            gh release edit "$TAG" --title "Raagnix $VERSION" --notes-file release-notes.md
             gh release upload "$TAG" artifacts/* --clobber
           else
             gh release create "$TAG" artifacts/* \
               --target "${{ needs.gate.outputs.sha }}" \
-              --title "Echo Music Desktop $VERSION" \
+              --title "Raagnix $VERSION" \
               --notes-file release-notes.md
           fi

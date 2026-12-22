@@ -3,9 +3,9 @@ package app
 import (
 	"strconv"
 
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/youtube"
 	"github.com/egoist/mygo/ui"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
 )
 
 const rowActionGap float32 = 9
@@ -113,7 +113,7 @@ func (a *app) songRow(c *ui.Context, item youtube.MusicItem, queue []youtube.Mus
 	}
 	key := calls.key
 	playingQueueRow := o.list == queueList && o.position == a.queue.index
-	radius := c.Theme().Radius
+	radius := float32(18)
 	height, artSize, padding, gap, iconSize := float32(rowHeight), float32(48), float32(8), float32(12), float32(24)
 	titleRole, subtitleRole := m3.BodyLarge, m3.BodyMedium
 	artPixels := 128

@@ -1,4 +1,4 @@
-// Package extensions talks to Echo Music audio add-ons: third-party servers
+// Package extensions talks to Raagnix audio add-ons: third-party servers
 // that follow the same contract as the Android app's extensions (BitChord
 // style, as used by lossless-extension):
 //

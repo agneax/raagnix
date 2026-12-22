@@ -6,7 +6,7 @@ go_library(
         "artwork.go",
         "fit.go",
     ],
-    importpath = "github.com/EchoMusicApp/Echo-Music/internal/artwork",
+    importpath = "github.com/agneax/raagnix/internal/artwork",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/m3",

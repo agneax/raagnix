@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/playstate"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/playstate"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 type episodeProgressSync struct {

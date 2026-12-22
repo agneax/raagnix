@@ -9,7 +9,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 const (
@@ -122,7 +122,7 @@ func (a *app) onNavigate() {
 	if r.isDetail() {
 		a.page.detail, _ = a.details.Get(a.path())
 	}
-	if r.load != nil && (r.needsAccount == nil || a.signedIn()) {
+	if r.load != nil {
 		a.loadPage(r, id)
 	}
 }

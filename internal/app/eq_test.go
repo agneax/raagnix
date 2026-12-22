@@ -9,8 +9,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/player"
-	"github.com/EchoMusicApp/Echo-Music/internal/settings"
+	"github.com/agneax/raagnix/internal/player"
+	"github.com/agneax/raagnix/internal/settings"
 )
 
 func TestTheSoundCardSwitchAndPreset(t *testing.T) {
@@ -173,8 +173,5 @@ func TestCrossfadeSwitchAndSliderReachThePlayerAndSurviveARestart(t *testing.T) 
 // openSoundSettings picks the settings category that holds the Sound card.
 func openSoundSettings(t *testing.T, tt *ui.Tester) {
 	t.Helper()
-	if err := tt.Click("Playback & Sound"); err != nil {
-		t.Fatal(err)
-	}
 	tt.Frame()
 }

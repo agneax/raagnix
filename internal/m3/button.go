@@ -54,6 +54,9 @@ type ButtonSpec struct {
 	Padding          float32
 	Toggle, Selected bool
 	Disabled         bool
+	Container        ui.Color
+	Content          ui.Color
+	Outline          ui.Color
 	Key              any
 }
 
@@ -144,6 +147,15 @@ func Button(c *ui.Context, spec ButtonSpec) ui.Element {
 	d := spec.Size.dims()
 	b := newButtonBase(c, spec.Key)
 	container, content, outline := containerColors(sc, spec.Kind, spec.Toggle, spec.Selected)
+	if spec.Container.A != 0 {
+		container = spec.Container
+	}
+	if spec.Content.A != 0 {
+		content = spec.Content
+	}
+	if spec.Outline.A != 0 {
+		outline = spec.Outline
+	}
 
 	if spec.Disabled {
 		b.Disabled(true)

@@ -15,14 +15,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/artwork"
-	"github.com/EchoMusicApp/Echo-Music/internal/audio"
-	"github.com/EchoMusicApp/Echo-Music/internal/lyrics"
-	"github.com/EchoMusicApp/Echo-Music/internal/proc"
-	"github.com/EchoMusicApp/Echo-Music/internal/report"
-	"github.com/EchoMusicApp/Echo-Music/internal/secretfile"
-	"github.com/EchoMusicApp/Echo-Music/internal/player"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/artwork"
+	"github.com/agneax/raagnix/internal/audio"
+	"github.com/agneax/raagnix/internal/lyrics"
+	"github.com/agneax/raagnix/internal/player"
+	"github.com/agneax/raagnix/internal/proc"
+	"github.com/agneax/raagnix/internal/report"
+	"github.com/agneax/raagnix/internal/secretfile"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 type artworkTransport func(*http.Request) (*http.Response, error)

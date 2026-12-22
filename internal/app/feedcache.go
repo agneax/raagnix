@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 func feedCachePath(path string) string {
@@ -19,7 +19,7 @@ func feedCachePath(path string) string {
 		name = "home"
 	}
 	name = strings.ReplaceAll(name, "/", "_")
-	return filepath.Join(dir, "Echo Music", "feeds", name+".json")
+	return filepath.Join(dir, "Raagnix", "feeds", name+".json")
 }
 
 func isCachedFeedRoute(id routeID) bool {

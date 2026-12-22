@@ -1,7 +1,6 @@
 package player
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -21,14 +20,13 @@ import (
 )
 
 const (
-	sampleRate         = 48000
-	channelCount       = 2
-	bytesPerSample     = 2
-	bytesPerFrame      = channelCount * bytesPerSample
-	bytesPerSecond     = sampleRate * channelCount * bytesPerSample
-	userAgent          = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
-	httpReadTimeout    = 15 * time.Second
-	remoteRequestBytes = 10 << 20
+	sampleRate      = 48000
+	channelCount    = 2
+	bytesPerSample  = 2
+	bytesPerFrame   = channelCount * bytesPerSample
+	bytesPerSecond  = sampleRate * channelCount * bytesPerSample
+	userAgent       = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+	httpReadTimeout = 15 * time.Second
 )
 
 func OutputFormat() string {
@@ -59,9 +57,7 @@ type Player struct {
 	lookDone   bool
 	ffmpegPath string
 	lookErr    error
-	rangedHTTP bool
-
-	audio *sharedAudio
+	audio      *sharedAudio
 }
 
 type Option func(*Player)
@@ -523,16 +519,27 @@ func (p *Player) start(ctx context.Context, url string, at time.Duration, paused
 }
 
 func (p *Player) decode(ctx context.Context, ffmpeg, url string, at time.Duration, eq []float64, speed float64) (*session, error) {
-	cmd := exec.CommandContext(context.WithoutCancel(ctx), ffmpeg, streamArgs(url, at, p.rangedHTTP, speed)...)
+	sourceCtx, cancelSource := context.WithCancel(context.WithoutCancel(ctx))
+	args := streamArgs(url, at, speed)
+	pipeInput := isYouTubeMedia(url)
+	if pipeInput {
+		args = streamPipeArgs(at, speed)
+	}
+	cmd := exec.CommandContext(sourceCtx, ffmpeg, args...)
 	hideWindow(cmd)
+	if pipeInput {
+		cmd.Stdin = newYouTubeRangeReader(sourceCtx, url)
+	}
 	pipe, writer, err := os.Pipe()
 	if err != nil {
+		cancelSource()
 		return nil, fmt.Errorf("player: create audio pipe: %w", err)
 	}
 	cmd.Stdout = writer
 	stderr := &boundedBuffer{limit: 4096}
 	cmd.Stderr = stderr
 	if err := cmd.Start(); err != nil {
+		cancelSource()
 		_ = pipe.Close()
 		_ = writer.Close()
 		return nil, fmt.Errorf("player: start ffmpeg: %w", err)
@@ -542,6 +549,7 @@ func (p *Player) decode(ctx context.Context, ffmpeg, url string, at time.Duratio
 	s := &session{
 		url: url, cmd: cmd, pipe: buffered, stderr: stderr,
 		offset: at, speed: speed, done: make(chan struct{}), quit: make(chan struct{}), eq: newEqualizer(eq),
+		cancelSource: cancelSource,
 	}
 	s.eq.SetPreamp(p.preampDB())
 	s.fade = newFadeReader(newEQReader(buffered, s.eq), func() *session { return p.upcoming(s) })
@@ -550,7 +558,7 @@ func (p *Player) decode(ctx context.Context, ffmpeg, url string, at time.Duratio
 	return s, nil
 }
 
-func streamArgs(url string, at time.Duration, ranged bool, speed float64) []string {
+func streamArgs(url string, at time.Duration, speed float64) []string {
 	args := []string{"-hide_banner", "-loglevel", "error", "-nostdin", "-xerror"}
 	if isHTTP(url) {
 		args = append(args,
@@ -559,13 +567,6 @@ func streamArgs(url string, at time.Duration, ranged bool, speed float64) []stri
 			"-rw_timeout", strconv.FormatInt(readTimeout(url).Microseconds(), 10),
 			"-user_agent", userAgent,
 		)
-		// Bounded requests suit YouTube, which throttles open-ended ones.
-		// Other hosts, such as an add-on relay, get one open-ended request:
-		// each new request there waits on the upstream again, and the 10 MB
-		// boundaries were heard as buffering in lossless streams.
-		if ranged && isYouTubeMedia(url) {
-			args = append(args, "-request_size", strconv.Itoa(remoteRequestBytes))
-		}
 	}
 	if at > 0 {
 		args = append(args, "-ss", strconv.FormatFloat(at.Seconds(), 'f', 3, 64))
@@ -579,6 +580,17 @@ func streamArgs(url string, at time.Duration, ranged bool, speed float64) []stri
 		"-ac", strconv.Itoa(channelCount), "-ar", strconv.Itoa(sampleRate),
 	)
 	return append(args, "pipe:1")
+}
+
+func streamPipeArgs(at time.Duration, speed float64) []string {
+	args := []string{"-hide_banner", "-loglevel", "error", "-nostdin", "-xerror", "-i", "pipe:0"}
+	if at > 0 {
+		args = append(args, "-ss", strconv.FormatFloat(at.Seconds(), 'f', 3, 64))
+	}
+	if speed != 1 {
+		args = append(args, "-af", tempoFilter(speed))
+	}
+	return append(args, "-vn", "-f", "s16le", "-acodec", "pcm_s16le", "-ac", strconv.Itoa(channelCount), "-ar", strconv.Itoa(sampleRate), "pipe:1")
 }
 
 const maxAtempoFactor = 2
@@ -633,6 +645,9 @@ func isHTTP(rawURL string) bool {
 
 func (p *Player) reap(s *session) {
 	waitErr := s.cmd.Wait()
+	if s.cancelSource != nil {
+		s.cancelSource()
+	}
 	p.mu.Lock()
 	s.waitErr = waitErr
 	p.mu.Unlock()
@@ -722,6 +737,9 @@ func (p *Player) stop() {
 	if s.cmd.Process != nil {
 		_ = s.cmd.Process.Kill()
 	}
+	if s.cancelSource != nil {
+		s.cancelSource()
+	}
 	_ = s.pipe.Close()
 	s.out.PauseAndStopReading()
 }
@@ -730,6 +748,9 @@ func (s *session) discard() {
 	close(s.quit)
 	if s.cmd.Process != nil {
 		_ = s.cmd.Process.Kill()
+	}
+	if s.cancelSource != nil {
+		s.cancelSource()
 	}
 	_ = s.pipe.Close()
 }
@@ -759,30 +780,12 @@ func (p *Player) resolveFFmpeg(ctx context.Context) (string, error) {
 			return "", ErrNoFFmpeg
 		}
 	}
-	ranged, err := supportsRanges(ctx, path)
-	if err != nil {
-		return "", err
-	}
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
 	p.ffmpegPath = path
-	p.rangedHTTP = ranged
 	p.lookDone = true
 	return p.ffmpegPath, nil
-}
-
-func supportsRanges(ctx context.Context, path string) (bool, error) {
-	parentCtx := ctx
-	ctx, cancel := context.WithTimeout(parentCtx, 10*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, path, "-hide_banner", "-h", "protocol=http")
-	hideWindow(cmd)
-	help, err := cmd.Output()
-	if err := parentCtx.Err(); err != nil {
-		return false, err
-	}
-	return err == nil && bytes.Contains(help, []byte("-request_size")), nil
 }
 
 type output interface {
@@ -820,7 +823,7 @@ func openOto() (device, error) {
 		ChannelCount:    channelCount,
 		Format:          oto.FormatSignedInt16LE,
 		BufferSize:      150 * time.Millisecond,
-		ApplicationName: "Echo Music",
+		ApplicationName: "Raagnix",
 	})
 	if err != nil {
 		return nil, err
@@ -855,17 +858,18 @@ func (p *Player) audioFailure(s *session) error {
 }
 
 type session struct {
-	url    string
-	tag    string
-	cmd    *exec.Cmd
-	pipe   io.ReadCloser
-	stderr *boundedBuffer
-	source *countingReader
-	eq     *equalizer
-	fade   *fadeReader
-	out    output
-	done   chan struct{}
-	quit   chan struct{}
+	url          string
+	tag          string
+	cmd          *exec.Cmd
+	pipe         io.ReadCloser
+	stderr       *boundedBuffer
+	source       *countingReader
+	eq           *equalizer
+	fade         *fadeReader
+	out          output
+	done         chan struct{}
+	quit         chan struct{}
+	cancelSource context.CancelFunc
 
 	offset  time.Duration
 	speed   float64

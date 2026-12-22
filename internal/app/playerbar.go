@@ -4,10 +4,10 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/agneax/raagnix/internal/keymap"
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/youtube"
 	"github.com/egoist/mygo/ui"
-	"github.com/EchoMusicApp/Echo-Music/internal/keymap"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
 )
 
 func (a *app) transport(c *ui.Context, size float32, gap float32) {
@@ -40,9 +40,13 @@ func (a *app) transport(c *ui.Context, size float32, gap float32) {
 			icon, label = m3.IconPause, "Pause"
 		}
 		a.hinted(c, func() {
-			if m3.IconButton(c, m3.IconButtonSpec{
+			btn := m3.IconButton(c, m3.IconButtonSpec{
 				Icon: icon, Label: label, Kind: m3.FilledIcon, Dimension: size, Selected: playing, Loading: loading, Key: "play-pause",
-			}).Clicked() {
+			})
+			hue, chroma := m3.HueOf(m3.Of(c).Scheme.Primary)
+			end := (m3.Palette{Hue: hue + 30, Chroma: max(chroma, 0.12)}).Tone(58)
+			btn.LinearGradient(ui.LinearGradient{From: m3.Of(c).Scheme.Primary, To: end, Angle: 135, Oklab: true}).Radius(m3.Full)
+			if btn.Clicked() {
 				a.togglePlay()
 			}
 		}, keymap.PlayPause)
@@ -361,21 +365,35 @@ func (a *app) playerBar(c *ui.Context) {
 	roomy := w > 820
 	compact := w < 720
 	bar := ui.Row(c.Key("player")).Absolute().Left(0).Right(0).Bottom(0).
-		Height(playerHeight).Padding(12, 20, 8, 20).Gap(14).AlignItems(ui.Center).
-		Radius(0, 0, m3.ExtraLarge, m3.ExtraLarge).Background(sc.SurfaceContainerHighest).
+		Height(playerHeight).Padding(12, 22, 12, 22).Gap(16).AlignItems(ui.Center).
+		Radius(0).Background(sc.SurfaceContainerHighest).
 		BorderWidth(1, 0, 0, 0).BorderColor(sc.OutlineVariant.Alpha(0.25))
 	slide := m3.SpatialDefault.Motion()
 	slide.Enter = &ui.Motion{Y: 48}
 	slide.Position = true
 	bar.Transition(slide)
+	bar.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if a.total <= 0 || r.W <= 0 {
+			return
+		}
+		frac := float32(min(max(a.scrub/a.total.Seconds(), 0), 1))
+		if frac <= 0 {
+			return
+		}
+		hue, chroma := m3.HueOf(sc.Primary)
+		end := (m3.Palette{Hue: hue + 30, Chroma: max(chroma, 0.12)}).Tone(58)
+		p.FillGradient(ui.Rect{X: r.X, Y: r.Y, W: r.W * frac, H: 2}, ui.LinearGradient{
+			From: sc.Primary, To: end, Angle: 90, Oklab: true,
+		}, 0)
+	})
 	bar.Children(func() {
 		info := ui.ButtonBase(c.Key("player-info"))
 		info.Grow(1).Basis(0).MinWidth(0).Gap(12).AlignItems(ui.Center).Radius(m3.Medium).Padding(4, 8, 4, 4).
 			Cursor(ui.CursorPointer).Label("Open the player").
 			Background(m3.StateFill(ui.Transparent, sc.OnSurface, info.Hovered(), info.Pressed(), info.FocusVisible()))
 		info.Children(func() {
-			artSize := float32(44)
-			a.playerArtwork(&a.playerCover, c, a.current.Thumbnail, playerArt, artSize, 8, func() {
+			artSize := float32(48)
+			a.playerArtwork(&a.playerCover, c, a.current.Thumbnail, playerArt, artSize, m3.Full, func() {
 				if a.current.IsVideo() {
 					m3.VideoBadge(c, artSize)
 				}
@@ -403,7 +421,7 @@ func (a *app) playerBar(c *ui.Context) {
 		}
 		mid.Children(func() {
 			ui.Row(c.Key("bar-transport")).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-				a.transport(c, 36, 4)
+				a.transport(c, 42, 4)
 			})
 			ui.Row(c.Key("bar-scrubber-row")).FillWidth().Justify(ui.Center).AlignItems(ui.Center).Children(func() {
 				a.barScrubber(c)
@@ -421,31 +439,6 @@ func (a *app) playerBar(c *ui.Context) {
 				a.volumeControl(c, 92)
 			} else {
 				a.compactVolumeControl(c)
-			}
-			if len(a.lanPeers) > 0 || a.lanActivePeerID != "" {
-				activePeer, isLive := a.activeLANPeer()
-				label := "Echo Connect"
-				icon := m3.IconEchoConnect
-				if isLive {
-					label = "Playing on " + activePeer.Name
-				}
-				devBtn := m3.IconButton(c, m3.IconButtonSpec{
-					Icon:     icon,
-					Label:    label,
-					Key:      "bar-lan-devices",
-					Toggle:   true,
-					Selected: isLive,
-				})
-				if devBtn.Clicked() {
-					a.nowPlaying.barDevicesMenu = !a.nowPlaying.barDevicesMenu
-				}
-				open := a.nowPlaying.barDevicesMenu
-				if open {
-					a.renderDeviceMenu(c, devBtn, &open, "bar-devices")
-					if !open {
-						a.nowPlaying.barDevicesMenu = false
-					}
-				}
 			}
 			if m3.IconButton(c, m3.IconButtonSpec{Icon: m3.IconQueue, Label: "Up next", Key: "bar-queue"}).Clicked() {
 				a.openPlayer(tabQueue, true)

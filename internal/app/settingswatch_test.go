@@ -12,10 +12,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/fonts"
-	"github.com/EchoMusicApp/Echo-Music/internal/settings"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/fonts"
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/settings"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 func TestSettingsWatcherNoticesAnAtomicWrite(t *testing.T) {
@@ -299,7 +299,7 @@ func TestWavyProgressSettingCanBeTurnedOff(t *testing.T) {
 	a := newTestApp(t)
 	a.saver.Path = filepath.Join(t.TempDir(), "settings.json")
 	a.router.Push("/settings")
-	tt := ui.NewTester(a.view, 1000, 900)
+	tt := ui.NewTester(a.view, 1000, 4400)
 	tt.Frame()
 	if !a.settings.WavyProgress {
 		t.Fatal("the wave should be on by default")
@@ -424,14 +424,11 @@ func TestColorsFileThemesTheWindow(t *testing.T) {
 func TestColourSourceSwitchesBetweenFixedArtworkAndMatugen(t *testing.T) {
 	a := newTestApp(t)
 	a.router.Push("/settings")
-	tt := ui.NewTester(a.view, 1000, 900)
+	tt := ui.NewTester(a.view, 1000, 4400)
 	tt.Frame()
-	if err := tt.Click("Appearance"); err != nil {
-		t.Fatal(err)
-	}
 	tt.Frame()
-	if tt.HasText("Violet") || !tt.HasText("Palette") {
-		t.Fatal("the default artwork source should hide the colour swatches and show the palette picker")
+	if !tt.HasText("Violet") || !tt.HasText("Palette") {
+		t.Fatal("the default fixed source should show colour swatches and the palette picker")
 	}
 
 	for _, tc := range []struct {

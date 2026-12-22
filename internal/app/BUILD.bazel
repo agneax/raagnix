@@ -66,7 +66,7 @@ go_library(
         "upnext.go",
         "zoom.go",
     ],
-    importpath = "github.com/EchoMusicApp/Echo-Music/internal/app",
+    importpath = "github.com/agneax/raagnix/internal/app",
     visibility = ["//visibility:public"],
     deps = [
         "//internal/applog",

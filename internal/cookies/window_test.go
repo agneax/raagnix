@@ -16,11 +16,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/proc"
+	"github.com/agneax/raagnix/internal/proc"
 )
 
 func TestMain(m *testing.M) {
-	if mode := os.Getenv("MEIRO_FAKE_BROWSER"); mode != "" {
+	if mode := os.Getenv("RAAGNIX_FAKE_BROWSER"); mode != "" {
 		fakeBrowser(mode, os.Args[1:])
 		return
 	}
@@ -39,11 +39,11 @@ func fakeBrowser(mode string, args []string) {
 		if err := os.WriteFile(filepath.Join(profile, "cookies.sqlite"), nil, 0o600); err != nil {
 			os.Exit(2)
 		}
-		if err := os.WriteFile(os.Getenv("MEIRO_FAKE_BROWSER_PROFILE"), []byte(profile), 0o600); err != nil {
+		if err := os.WriteFile(os.Getenv("RAAGNIX_FAKE_BROWSER_PROFILE"), []byte(profile), 0o600); err != nil {
 			os.Exit(2)
 		}
 		if mode == "firefox-quit" {
-			if wait := os.Getenv("MEIRO_FAKE_BROWSER_WAIT"); wait != "" {
+			if wait := os.Getenv("RAAGNIX_FAKE_BROWSER_WAIT"); wait != "" {
 				for {
 					if _, err := os.Stat(wait); err == nil {
 						break
@@ -63,7 +63,7 @@ func fakeBrowser(mode string, args []string) {
 			profile = v
 		}
 	}
-	if err := os.WriteFile(os.Getenv("MEIRO_FAKE_BROWSER_PROFILE"), []byte(profile), 0o600); err != nil {
+	if err := os.WriteFile(os.Getenv("RAAGNIX_FAKE_BROWSER_PROFILE"), []byte(profile), 0o600); err != nil {
 		os.Exit(2)
 	}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -142,8 +142,8 @@ func fakeWindow(t *testing.T, mode string) WindowOptions {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("MEIRO_FAKE_BROWSER", mode)
-	t.Setenv("MEIRO_FAKE_BROWSER_PROFILE", filepath.Join(t.TempDir(), "profile-path"))
+	t.Setenv("RAAGNIX_FAKE_BROWSER", mode)
+	t.Setenv("RAAGNIX_FAKE_BROWSER_PROFILE", filepath.Join(t.TempDir(), "profile-path"))
 	return WindowOptions{Executable: exe, Poll: 10 * time.Millisecond, Settle: 30 * time.Millisecond}
 }
 
@@ -153,8 +153,8 @@ func fakeFirefoxWindow(t *testing.T, mode string, read profileReader) WindowOpti
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("MEIRO_FAKE_BROWSER", mode)
-	t.Setenv("MEIRO_FAKE_BROWSER_PROFILE", filepath.Join(t.TempDir(), "profile-path"))
+	t.Setenv("RAAGNIX_FAKE_BROWSER", mode)
+	t.Setenv("RAAGNIX_FAKE_BROWSER_PROFILE", filepath.Join(t.TempDir(), "profile-path"))
 	return WindowOptions{
 		Executable: exe,
 		family:     firefoxFamily,
@@ -173,7 +173,7 @@ func TestSignInWindowWaitsForTheSessionThenDeletesTheProfile(t *testing.T) {
 	if want := "SAPISID=live; SID=session; LOGIN_INFO=li"; got != want {
 		t.Errorf("header = %q, want %q", got, want)
 	}
-	profile, err := os.ReadFile(os.Getenv("MEIRO_FAKE_BROWSER_PROFILE"))
+	profile, err := os.ReadFile(os.Getenv("RAAGNIX_FAKE_BROWSER_PROFILE"))
 	if err != nil || len(profile) == 0 {
 		t.Fatalf("the browser was not started with a profile: %v", err)
 	}
@@ -201,7 +201,7 @@ func TestSignInWindowKeepsWindowsEdgeAliveUntilTheSessionIsRead(t *testing.T) {
 	if want := "SAPISID=live; SID=session; LOGIN_INFO=li"; got != want {
 		t.Errorf("header = %q, want %q", got, want)
 	}
-	profile, err := os.ReadFile(os.Getenv("MEIRO_FAKE_BROWSER_PROFILE"))
+	profile, err := os.ReadFile(os.Getenv("RAAGNIX_FAKE_BROWSER_PROFILE"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -253,7 +253,7 @@ func TestSignInWindowFirefoxReadsTheSessionFromACookieDatabase(t *testing.T) {
 	if waited := time.Since(firstRead); waited < options.Settle {
 		t.Errorf("the session came back after %v, want at least the settle time %v", waited, options.Settle)
 	}
-	profile, err := os.ReadFile(os.Getenv("MEIRO_FAKE_BROWSER_PROFILE"))
+	profile, err := os.ReadFile(os.Getenv("RAAGNIX_FAKE_BROWSER_PROFILE"))
 	if err != nil || len(profile) == 0 {
 		t.Fatalf("the browser was not started with a profile: %v", err)
 	}
@@ -292,7 +292,7 @@ func TestSignInWindowRereadsACookieStoreThatLooksUnchanged(t *testing.T) {
 func TestSignInWindowReportsAClosedWindowDuringARead(t *testing.T) {
 	started := make(chan struct{}, 1)
 	hold := filepath.Join(t.TempDir(), "hold")
-	t.Setenv("MEIRO_FAKE_BROWSER_WAIT", hold)
+	t.Setenv("RAAGNIX_FAKE_BROWSER_WAIT", hold)
 	options := fakeFirefoxWindow(t, "firefox-quit", func(ctx context.Context, _ string) (string, error) {
 		started <- struct{}{}
 		<-ctx.Done()
@@ -411,15 +411,15 @@ func TestSignInWindowKillsTheBrowserWrapperTree(t *testing.T) {
 	}
 	root := filepath.Join(t.TempDir(), "data")
 	marker := filepath.Join(t.TempDir(), "marker")
-	t.Setenv("MEIRO_FAKE_BROWSER", "firefox")
-	t.Setenv("MEIRO_FAKE_BROWSER_PROFILE", filepath.Join(t.TempDir(), "profile-path"))
-	t.Setenv("MEIRO_TEST_BROWSER", exe)
-	t.Setenv("MEIRO_TEST_MARKER", marker)
+	t.Setenv("RAAGNIX_FAKE_BROWSER", "firefox")
+	t.Setenv("RAAGNIX_FAKE_BROWSER_PROFILE", filepath.Join(t.TempDir(), "profile-path"))
+	t.Setenv("RAAGNIX_TEST_BROWSER", exe)
+	t.Setenv("RAAGNIX_TEST_MARKER", marker)
 
 	script := filepath.Join(t.TempDir(), "browser")
 	body := "#!/bin/sh\n" +
-		"while true; do echo alive >> \"$MEIRO_TEST_MARKER\"; sleep 0.05; done &\n" +
-		"exec \"$MEIRO_TEST_BROWSER\" \"$@\"\n"
+		"while true; do echo alive >> \"$RAAGNIX_TEST_MARKER\"; sleep 0.05; done &\n" +
+		"exec \"$RAAGNIX_TEST_BROWSER\" \"$@\"\n"
 	if err := os.WriteFile(script, []byte(body), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -437,7 +437,7 @@ func TestSignInWindowKillsTheBrowserWrapperTree(t *testing.T) {
 	if _, err := SignInWindow(context.Background(), options); err != nil {
 		t.Fatal(err)
 	}
-	profile, err := os.ReadFile(os.Getenv("MEIRO_FAKE_BROWSER_PROFILE"))
+	profile, err := os.ReadFile(os.Getenv("RAAGNIX_FAKE_BROWSER_PROFILE"))
 	if err != nil || len(profile) == 0 {
 		t.Fatalf("the browser was not started with a profile: %v", err)
 	}
@@ -596,9 +596,9 @@ func TestFindBrowserSkipsFirefoxWithoutYtDlp(t *testing.T) {
 		t.Setenv("PATH", bin)
 		t.Setenv("HOME", t.TempDir())
 		marker := filepath.Join(t.TempDir(), "started")
-		t.Setenv("MEIRO_TEST_MARKER", marker)
+		t.Setenv("RAAGNIX_TEST_MARKER", marker)
 		if err := os.WriteFile(filepath.Join(bin, "firefox"),
-			[]byte("#!/bin/sh\necho started >> \"$MEIRO_TEST_MARKER\"\n"), 0o700); err != nil {
+			[]byte("#!/bin/sh\necho started >> \"$RAAGNIX_TEST_MARKER\"\n"), 0o700); err != nil {
 			t.Fatal(err)
 		}
 		_, err := SignInWindow(context.Background(), WindowOptions{Poll: 10 * time.Millisecond, Settle: 30 * time.Millisecond})
@@ -619,15 +619,15 @@ func TestFindBrowserSkipsFirefoxWithoutYtDlp(t *testing.T) {
 			t.Fatal(err)
 		}
 		firefoxMarker := filepath.Join(t.TempDir(), "firefox-started")
-		t.Setenv("MEIRO_TEST_MARKER", firefoxMarker)
+		t.Setenv("RAAGNIX_TEST_MARKER", firefoxMarker)
 		if err := os.WriteFile(filepath.Join(bin, "firefox"),
-			[]byte("#!/bin/sh\necho started >> \"$MEIRO_TEST_MARKER\"\n"), 0o700); err != nil {
+			[]byte("#!/bin/sh\necho started >> \"$RAAGNIX_TEST_MARKER\"\n"), 0o700); err != nil {
 			t.Fatal(err)
 		}
-		t.Setenv("MEIRO_FAKE_BROWSER", "signin")
-		t.Setenv("MEIRO_FAKE_BROWSER_PROFILE", filepath.Join(t.TempDir(), "profile-path"))
-		t.Setenv("MEIRO_TEST_BROWSER", exe)
-		wrapper := "#!/bin/sh\nexec \"$MEIRO_TEST_BROWSER\" \"$@\"\n"
+		t.Setenv("RAAGNIX_FAKE_BROWSER", "signin")
+		t.Setenv("RAAGNIX_FAKE_BROWSER_PROFILE", filepath.Join(t.TempDir(), "profile-path"))
+		t.Setenv("RAAGNIX_TEST_BROWSER", exe)
+		wrapper := "#!/bin/sh\nexec \"$RAAGNIX_TEST_BROWSER\" \"$@\"\n"
 		if err := os.WriteFile(filepath.Join(bin, "chromium"), []byte(wrapper), 0o700); err != nil {
 			t.Fatal(err)
 		}
@@ -785,7 +785,7 @@ func TestFindBrowserInAFlatpakAsksTheHost(t *testing.T) {
 	home := t.TempDir()
 	cache := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("FLATPAK_ID", "echo.music.iad1tya")
+	t.Setenv("FLATPAK_ID", "fun.raagnix.desktop")
 	t.Setenv("XDG_CACHE_HOME", cache)
 	sandbox := t.TempDir()
 	host := t.TempDir()
@@ -818,7 +818,7 @@ func TestSignInWindowInAFlatpakWithoutHostAccessAsksForIt(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("Flatpak is Linux")
 	}
-	t.Setenv("FLATPAK_ID", "echo.music.iad1tya")
+	t.Setenv("FLATPAK_ID", "fun.raagnix.desktop")
 	bin := t.TempDir()
 	t.Setenv("PATH", bin)
 	if err := os.WriteFile(filepath.Join(bin, "flatpak-spawn"), []byte("#!/bin/sh\necho 'Portal call failed: org.freedesktop.DBus.Error.ServiceUnknown' >&2\nexit 1\n"), 0o700); err != nil {

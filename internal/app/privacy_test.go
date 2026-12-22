@@ -6,8 +6,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/sentry"
-	"github.com/EchoMusicApp/Echo-Music/internal/settings"
+	"github.com/agneax/raagnix/internal/sentry"
+	"github.com/agneax/raagnix/internal/settings"
 )
 
 type pingRecorder struct {

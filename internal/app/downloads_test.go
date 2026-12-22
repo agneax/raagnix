@@ -12,7 +12,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 func downloadTone(t *testing.T) string {
@@ -101,7 +101,7 @@ func TestADownloadedAlbumPlaysOffline(t *testing.T) {
 	if !tt.HasText("Downloaded") || len(audioFiles(t, dir)) != 1 {
 		t.Fatalf("the album did not download: files=%q texts=%q", audioFiles(t, dir), tt.Texts())
 	}
-	if err := tt.Click("Downloads"); err != nil {
+	if err := tt.Click("Saved"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -174,7 +174,7 @@ func TestADownloadedPlaylistPicksUpASongAddedLater(t *testing.T) {
 	}
 
 	fakePlaylistGrows.Store(true)
-	if err := tt.Click("Downloads"); err != nil {
+	if err := tt.Click("Saved"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()

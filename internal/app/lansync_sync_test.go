@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/lansync"
+	"github.com/agneax/raagnix/internal/lansync"
 )
 
 func TestHostPairDialogShowsCodeAndRetryOnDeliveryError(t *testing.T) {

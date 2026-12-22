@@ -9,9 +9,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/playstate"
-	"github.com/EchoMusicApp/Echo-Music/internal/settings"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/playstate"
+	"github.com/agneax/raagnix/internal/settings"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 func TestRestoredQueueDropsUpcomingGeneratedVideos(t *testing.T) {

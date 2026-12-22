@@ -6,7 +6,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 const loudnessTimeout = 15 * time.Second

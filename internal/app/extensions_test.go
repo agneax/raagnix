@@ -13,10 +13,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/audio"
-	"github.com/EchoMusicApp/Echo-Music/internal/extensions"
-	"github.com/EchoMusicApp/Echo-Music/internal/settings"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/audio"
+	"github.com/agneax/raagnix/internal/extensions"
+	"github.com/agneax/raagnix/internal/settings"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 // fakeLosslessAddon serves the add-on contract with one known song.
@@ -58,9 +58,6 @@ func TestAddingAnAddonReadsItsNameAndCanBeTurnedOffAndRemoved(t *testing.T) {
 	a.router.Push("/settings")
 	tt := ui.NewTester(a.view, 1000, 4400)
 	tt.Frame()
-	if err := tt.Click("Extensions"); err != nil {
-		t.Fatal(err)
-	}
 	tt.Frame()
 	if !tt.HasText("No add-ons yet. Add a server below, for example your lossless-extension deployment.") {
 		t.Fatal("the empty add-on list is not explained")
@@ -104,9 +101,6 @@ func TestAddingABadAddressExplainsWhatToType(t *testing.T) {
 	a.router.Push("/settings")
 	tt := ui.NewTester(a.view, 1000, 4400)
 	tt.Frame()
-	if err := tt.Click("Extensions"); err != nil {
-		t.Fatal(err)
-	}
 	tt.Frame()
 	if err := tt.Click("Add add-on"); err != nil {
 		t.Fatal(err)

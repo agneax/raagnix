@@ -11,26 +11,26 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/artwork"
-	"github.com/EchoMusicApp/Echo-Music/internal/audio"
-	"github.com/EchoMusicApp/Echo-Music/internal/cookies"
-	"github.com/EchoMusicApp/Echo-Music/internal/discordrpc"
-	"github.com/EchoMusicApp/Echo-Music/internal/history"
-	"github.com/EchoMusicApp/Echo-Music/internal/lansync"
-	"github.com/EchoMusicApp/Echo-Music/internal/lru"
-	"github.com/EchoMusicApp/Echo-Music/internal/lyrics"
-	"github.com/EchoMusicApp/Echo-Music/internal/mcpcontrol"
-	"github.com/EchoMusicApp/Echo-Music/internal/posthog"
-	"github.com/EchoMusicApp/Echo-Music/internal/proc"
-	"github.com/EchoMusicApp/Echo-Music/internal/report"
-	"github.com/EchoMusicApp/Echo-Music/internal/sentry"
-	"github.com/EchoMusicApp/Echo-Music/internal/settings"
-	"github.com/EchoMusicApp/Echo-Music/internal/ytdlp"
-	"github.com/EchoMusicApp/Echo-Music/internal/ga4"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/player"
-	"github.com/EchoMusicApp/Echo-Music/internal/systemmedia"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/artwork"
+	"github.com/agneax/raagnix/internal/audio"
+	"github.com/agneax/raagnix/internal/cookies"
+	"github.com/agneax/raagnix/internal/discordrpc"
+	"github.com/agneax/raagnix/internal/ga4"
+	"github.com/agneax/raagnix/internal/history"
+	"github.com/agneax/raagnix/internal/lansync"
+	"github.com/agneax/raagnix/internal/lru"
+	"github.com/agneax/raagnix/internal/lyrics"
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/mcpcontrol"
+	"github.com/agneax/raagnix/internal/player"
+	"github.com/agneax/raagnix/internal/posthog"
+	"github.com/agneax/raagnix/internal/proc"
+	"github.com/agneax/raagnix/internal/report"
+	"github.com/agneax/raagnix/internal/sentry"
+	"github.com/agneax/raagnix/internal/settings"
+	"github.com/agneax/raagnix/internal/systemmedia"
+	"github.com/agneax/raagnix/internal/youtube"
+	"github.com/agneax/raagnix/internal/ytdlp"
 )
 
 type app struct {
@@ -44,22 +44,20 @@ type app struct {
 	mcpLastAt                            time.Time
 	mcpLastFailed                        bool
 
-	lan              *lansync.Manager
-	lanPeers         []lansync.Peer
-	lanRemoteStates  map[string]lansync.PeerState
-	lanActivePeerID  string
-	lanSuppressUntil time.Time
-	lanError         string
-	lanStatus        string
-	pairDialog       *pairDialogState
-	hostPair         *hostPairState
-	settingsTab          int
+	lan                  *lansync.Manager
+	lanPeers             []lansync.Peer
+	lanRemoteStates      map[string]lansync.PeerState
+	lanActivePeerID      string
+	lanSuppressUntil     time.Time
+	lanError             string
+	lanStatus            string
+	pairDialog           *pairDialogState
+	hostPair             *hostPairState
 	settingsRailExpanded bool
-	settingsScrolls      []ui.ScrollState
-	syncedPlaylists  []lansync.PlaylistSyncDTO
-	lanSyncLogs      []string
-	lanLastSyncAt    time.Time
-	lanSyncBusy      bool
+	syncedPlaylists      []lansync.PlaylistSyncDTO
+	lanSyncLogs          []string
+	lanLastSyncAt        time.Time
+	lanSyncBusy          bool
 
 	desktop      *desktop
 	router       *ui.Router
@@ -87,60 +85,59 @@ type app struct {
 	colorsSeen   []byte
 	playSave     playbackSave
 
-	account       accountState
-	scrobble      scrobbler
+	account            accountState
+	scrobble           scrobbler
 	addons             addonsState
 	contributors       []githubContributor
 	contributorsLoaded bool
 	contributorsErr    string
 	contributorsLookup task
-	keyboard      keyboardState
-	openPath      func(path string) error
-	hasPremium    func(ctx context.Context, cookie string) (bool, error)
-	logsDir       string
-	notice        string
-	noticeHelp    bool
-	noticePremium bool
+	keyboard           keyboardState
+	openPath           func(path string) error
+	hasPremium         func(ctx context.Context, cookie string) (bool, error)
+	logsDir            string
+	notice             string
+	noticeHelp         bool
+	noticePremium      bool
 
 	theme themeState
 
-	page                           *pageData
-	location                       string
-	routed                         routed
-	pageLoad                       task
-	pageMore                       task
-	pageSimilar                    task
-	pages                          *lru.Cache[string, *pageData]
-	details                        *lru.Cache[string, detail]
-	carousels                      *lru.Cache[string, *m3.CarouselState]
-	list                           *ui.ListState
-	listWidthLastFrame             float32
-	detailCompact                  bool
-	settingsNavHidden              bool
-	lastSettingsY                  float32
-	lastNavRoute                   routeID
-	fullScreen                     fullScreenState
-	pull                           pullState
-	swipe                          swipeState
-	swipeMods                      ui.Modifiers
-	railItems, railFooter          []m3.NavItem
-	search                         searchState
+	page                                                  *pageData
+	location                                              string
+	routed                                                routed
+	pageLoad                                              task
+	pageMore                                              task
+	pageSimilar                                           task
+	pages                                                 *lru.Cache[string, *pageData]
+	details                                               *lru.Cache[string, detail]
+	carousels                                             *lru.Cache[string, *m3.CarouselState]
+	list                                                  *ui.ListState
+	listWidthLastFrame                                    float32
+	detailCompact                                         bool
+	settingsNavHidden                                     bool
+	lastSettingsY                                         float32
+	lastNavRoute                                          routeID
+	fullScreen                                            fullScreenState
+	pull                                                  pullState
+	swipe                                                 swipeState
+	swipeMods                                             ui.Modifiers
+	railItems, railFooter                                 []m3.NavItem
+	search                                                searchState
 	searchField, detailSearchField, nowPlayingSearchField ui.Handle
-	settingsSearch                 settingsSearchState
-	writing                        map[string]bool
-	accountMenuOpen                bool
-	detailFilter                   string
-	detailSearchOpen               bool
-	detailSearchHadFocus           bool
-	detailSort                     playlistSort
-	detailSortOpen                 bool
-	menu                           itemMenu
-	cover                          cardCover
-	playerCover                    coverState
-	miniCover                      coverState
-	bylineFor                      bylineKey
-	bylineParts                    []youtube.BylinePart
-	artMemo                        map[artKey]*ui.Bitmap
+	settingsSearch                                        settingsSearchState
+	writing                                               map[string]bool
+	detailFilter                                          string
+	detailSearchOpen                                      bool
+	detailSearchHadFocus                                  bool
+	detailSort                                            playlistSort
+	detailSortOpen                                        bool
+	menu                                                  itemMenu
+	cover                                                 cardCover
+	playerCover                                           coverState
+	miniCover                                             coverState
+	bylineFor                                             bylineKey
+	bylineParts                                           []youtube.BylinePart
+	artMemo                                               map[artKey]*ui.Bitmap
 
 	crash          *crashState
 	toolHelp       *toolHelpState
@@ -169,19 +166,19 @@ type app struct {
 
 	downloads downloads
 
-	audioCacheMu       sync.RWMutex
-	audioCache         *audio.Cache
-	audioAuth          audioAuth
-	traces             resolveTraces
-	nerd               *nerdState
-	playing            playingAudio
-	retiredAudioCaches []*audio.Cache
-	cacheSongsText     string
-	cacheLimitError    string
-	cacheDirectoryText string
-	cacheDirError      string
-	report             task
-	reportError        string
+	audioCacheMu         sync.RWMutex
+	audioCache           *audio.Cache
+	audioAuth            audioAuth
+	traces               resolveTraces
+	nerd                 *nerdState
+	playing              playingAudio
+	retiredAudioCaches   []*audio.Cache
+	cacheSongsText       string
+	cacheLimitError      string
+	cacheDirectoryText   string
+	cacheDirError        string
+	report               task
+	reportError          string
 	tools                report.Info
 	toolsLoaded          bool
 	toolsLookup          task

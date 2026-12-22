@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="emberBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff6b2b"/>
+      <stop offset="52%" stop-color="#f45b22"/>
+      <stop offset="100%" stop-color="#ffa229"/>
+    </linearGradient>
+    <radialGradient id="topGlow" cx="28%" cy="22%" r="70%">
+      <stop offset="0%" stop-color="#fff4e6" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#ff7a33" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.14"/>
+    </radialGradient>
+    <linearGradient id="noteGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#fff0e4"/>
+    </linearGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#5c1600" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded square container -->
+  <rect x="16" y="16" width="480" height="480" rx="116" ry="116" fill="url(#emberBg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="116" ry="116" fill="url(#topGlow)"/>
+  <rect x="18" y="18" width="476" height="476" rx="114" ry="114" fill="none" stroke="#ffffff" stroke-opacity="0.24" stroke-width="4"/>
+
+  <!-- Sound / Flame Music Note -->
+  <g filter="url(#softShadow)" fill="url(#noteGrad)">
+    <!-- Beamed eighth-note motif -->
+    <path d="M356 122c5.4 4.3 8.5 10.8 8.5 17.7v172c0 28.4-27.6 51.4-61.6 51.4s-61.6-23-61.6-51.4 27.6-51.4 61.6-51.4c7.2 0 14.1 1 20.5 3v-74.9l-143.8 32v132.4c0 28.4-27.6 51.4-61.6 51.4S56.4 380.2 56.4 351.8s27.6-51.4 61.6-51.4c7.2 0 14.1 1 20.5 3V179.2c0-9.6 6.7-18 16.1-20l184.9-41.1c6.1-1.3 12.5.1 17.3 4z" transform="translate(26 12) scale(0.9)"/>
+  </g>
+</svg>

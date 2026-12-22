@@ -1,4 +1,4 @@
-// Package danklyrics adapts the dux-go lyrics engine to Echo Music's lyrics types.
+// Package danklyrics adapts the dux-go lyrics engine to Raagnix's lyrics types.
 package danklyrics
 
 import (
@@ -8,13 +8,13 @@ import (
 
 	dux "github.com/duxlabs-dev/dux-go/lyrics"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/lyrics"
+	"github.com/agneax/raagnix/internal/lyrics"
 )
 
-const userAgent = "Echo Music (https://github.com/EchoMusicApp/Desktop)"
+const userAgent = "Raagnix (https://github.com/agneax/raagnix)"
 
 // policy says which providers to try, in which tiers, and how long each
-// network attempt may take. YouTube Music is left out: Echo Music already asks it by
+// network attempt may take. YouTube Music is left out: Raagnix already asks it by
 // video ID, which is more precise than a title search. KuGou is the slow tier.
 type policy struct {
 	fast, slow               []dux.Provider

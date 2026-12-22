@@ -1,5 +1,5 @@
 module(
-    name = "echo_music",
+    name = "raagnix",
     version = "1.0.0",
 )
 

@@ -12,9 +12,9 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/proc"
-	"github.com/EchoMusicApp/Echo-Music/internal/report"
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/proc"
+	"github.com/agneax/raagnix/internal/report"
 )
 
 func (a *app) updatesCard(c *ui.Context) {
@@ -22,7 +22,7 @@ func (a *app) updatesCard(c *ui.Context) {
 		version := currentAppVersion()
 		ui.Column(c).Gap(12).Children(func() {
 			ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
-				settingLabel(c, "Echo Music "+version, a.updateSubtitle()).Grow(1)
+				settingLabel(c, "Raagnix "+version, a.updateSubtitle()).Grow(1)
 				label := "Check for updates"
 				if a.updates.check.busy() {
 					label = "Checking…"
@@ -46,7 +46,7 @@ func (a *app) updatesCard(c *ui.Context) {
 
 func (a *app) updateSubtitle() string {
 	if a.updates.available != "" {
-		return "Echo Music " + a.updates.available + " is available."
+		return "Raagnix " + a.updates.available + " is available."
 	}
 	if !a.updates.lastChecked.IsZero() {
 		return "Last checked " + a.updates.lastChecked.Format("Jan 2, 15:04") + "."
@@ -118,7 +118,7 @@ func (a *app) loadContributors() {
 	}
 	a.contributorsErr = ""
 	startTask(a, &a.contributorsLookup, 10*time.Second, func(ctx context.Context) ([]githubContributor, error) {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.github.com/repos/EchoMusicApp/Desktop/contributors?per_page=30", nil)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.github.com/repos/agneax/raagnix/contributors?per_page=30", nil)
 		if err != nil {
 			return nil, err
 		}
@@ -157,7 +157,7 @@ func (a *app) contributorsCard(c *ui.Context) {
 	a.loadContributors()
 	sc := m3.Of(c).Scheme
 	a.settingsCard(c, "Contributors", m3.IconGroup, func() {
-		m3.Text(c, m3.BodyMedium, "People who built and contributed to Echo Music Desktop on GitHub.").TextColor(sc.OnSurfaceVariant)
+		m3.Text(c, m3.BodyMedium, "People who built and contributed to Raagnix Desktop on GitHub.").TextColor(sc.OnSurfaceVariant)
 		switch {
 		case a.contributorsLookup.busy():
 			m3.Text(c, m3.BodySmall, "Loading contributors…").TextColor(sc.OnSurfaceVariant)
@@ -352,7 +352,7 @@ func (a *app) reportCard(c *ui.Context) {
 	sc := m3.Of(c).Scheme
 	a.settingsCard(c, "Support", m3.IconHelp, func() {
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
-			settingLabel(c, "Something not working?", "Open a new issue on GitHub with the Echo Music, system, yt-dlp and ffmpeg versions filled in. Nothing about your account or listening is included.").Grow(1)
+			settingLabel(c, "Something not working?", "Open a new issue on GitHub with the Raagnix, system, yt-dlp and ffmpeg versions filled in. Nothing about your account or listening is included.").Grow(1)
 			spec := m3.ButtonSpec{Label: "Report a problem", Kind: m3.Tonal, Size: m3.Small40, Key: "report-problem"}
 			if a.report.busy() {
 				spec.Disabled = true
@@ -386,9 +386,9 @@ func (a *app) reportProblem() {
 func (a *app) logsCard(c *ui.Context) {
 	a.settingsCard(c, "Logs", m3.IconFolder, func() {
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
-			body := "Echo Music keeps a log of what it does and what goes wrong, with no passwords or cookies in it."
+			body := "Raagnix keeps a log of what it does and what goes wrong, with no passwords or cookies in it."
 			if a.logsDir == "" {
-				body = "Echo Music could not open its log file, so nothing is being logged."
+				body = "Raagnix could not open its log file, so nothing is being logged."
 			}
 			settingLabel(c, "Log files", body).Grow(1)
 			if m3.Button(c, m3.ButtonSpec{Label: "Open logs folder", Kind: m3.Tonal, Size: m3.Small40, Disabled: a.logsDir == "", Key: "open-logs"}).Clicked() {

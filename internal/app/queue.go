@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 const autoplayQueueLimit = 100

@@ -10,7 +10,7 @@
 # platform tooling it drives (codesign, hdiutil, NSIS) only exists on the
 # system it targets, so this target prepares the resources and then hands the
 # bundle to `mygo build`. Bazel caches the Go compiles that produce the app
-# itself; see //:meiro and the --config=<platform> cross builds.
+# itself; see //:raagnix and the --config=<platform> cross builds.
 set -euo pipefail
 
 cd "${BUILD_WORKSPACE_DIRECTORY:?run this with bazel run //:dist}"
@@ -91,27 +91,27 @@ lastfm_keys=internal/app/lastfmkeys_gen.go
 # crash reports.
 privacy_keys=internal/app/privacykeys_gen.go
 trap 'rm -f "$lastfm_keys" "$privacy_keys"' EXIT
-if [[ -n "${MEIRO_LASTFM_API_KEY:-}" || -n "${MEIRO_LASTFM_SECRET:-}" ]]; then
-	for value in "${MEIRO_LASTFM_API_KEY:-}" "${MEIRO_LASTFM_SECRET:-}"; do
+if [[ -n "${RAAGNIX_LASTFM_API_KEY:-}" || -n "${RAAGNIX_LASTFM_SECRET:-}" ]]; then
+	for value in "${RAAGNIX_LASTFM_API_KEY:-}" "${RAAGNIX_LASTFM_SECRET:-}"; do
 		if [[ ! "$value" =~ ^[A-Za-z0-9]+$ ]]; then
-			echo "MEIRO_LASTFM_API_KEY and MEIRO_LASTFM_SECRET must both be set, to letters and digits only" >&2
+			echo "RAAGNIX_LASTFM_API_KEY and RAAGNIX_LASTFM_SECRET must both be set, to letters and digits only" >&2
 			exit 2
 		fi
 	done
 	printf 'package app\n\nfunc init() { lastFMAPIKey, lastFMSecret = "%s", "%s" }\n' \
-		"$MEIRO_LASTFM_API_KEY" "$MEIRO_LASTFM_SECRET" >"$lastfm_keys"
+		"$RAAGNIX_LASTFM_API_KEY" "$RAAGNIX_LASTFM_SECRET" >"$lastfm_keys"
 fi
-if [[ -n "${MEIRO_POSTHOG_KEY:-}" ]]; then
-	if [[ ! "$MEIRO_POSTHOG_KEY" =~ ^[A-Za-z0-9_-]+$ ]]; then
-		echo "MEIRO_POSTHOG_KEY must be set, to letters, digits, underscores and dashes only" >&2
+if [[ -n "${RAAGNIX_POSTHOG_KEY:-}" ]]; then
+	if [[ ! "$RAAGNIX_POSTHOG_KEY" =~ ^[A-Za-z0-9_-]+$ ]]; then
+		echo "RAAGNIX_POSTHOG_KEY must be set, to letters, digits, underscores and dashes only" >&2
 		exit 2
 	fi
-	printf 'package app\n\nfunc init() { posthogProjectKey = "%s" }\n' "$MEIRO_POSTHOG_KEY" >"$privacy_keys"
+	printf 'package app\n\nfunc init() { posthogProjectKey = "%s" }\n' "$RAAGNIX_POSTHOG_KEY" >"$privacy_keys"
 fi
-if [[ -n "${MEIRO_SENTRY_DSN:-}" ]]; then
-	case "$MEIRO_SENTRY_DSN" in
+if [[ -n "${RAAGNIX_SENTRY_DSN:-}" ]]; then
+	case "$RAAGNIX_SENTRY_DSN" in
 	*[[:space:]\"\']*)
-		echo "MEIRO_SENTRY_DSN must be a DSN with no spaces, quotes or backslashes" >&2
+		echo "RAAGNIX_SENTRY_DSN must be a DSN with no spaces, quotes or backslashes" >&2
 		exit 2
 		;;
 	esac
@@ -120,7 +120,7 @@ if [[ -n "${MEIRO_SENTRY_DSN:-}" ]]; then
 	if [[ ! -f "$privacy_keys" ]]; then
 		printf 'package app\n' >"$privacy_keys"
 	fi
-	printf '\nfunc init() { sentryProjectDSN = "%s" }\n' "$MEIRO_SENTRY_DSN" >>"$privacy_keys"
+	printf '\nfunc init() { sentryProjectDSN = "%s" }\n' "$RAAGNIX_SENTRY_DSN" >>"$privacy_keys"
 fi
 # dux-go's lyrics package only fails to compile for Windows, and mygo build
 # reads the module cache, which Bazel's patch does not reach. Other platforms
@@ -135,13 +135,18 @@ if [[ -n "$out" ]]; then
 fi
 go tool mygo "${build[@]}"
 
+if [[ "$platform" == linux-* ]]; then
+	linux_out="${out:-build}/$platform"
+	scripts/fix-linux-desktop.sh "$linux_out"
+fi
+
 if [[ "$open" != true ]]; then
 	exit 0
 fi
 
 dir="${out:-build}/$platform"
 case "$platform" in
-darwin-*) open "$dir/Echo Music.app" ;;
-windows-*) "$dir/Echo Music.exe" ;;
-*) "$dir/echomusic" ;;
+darwin-*) open "$dir/Raagnix.app" ;;
+windows-*) "$dir/Raagnix.exe" ;;
+*) "$dir/raagnix" ;;
 esac

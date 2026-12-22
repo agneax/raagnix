@@ -1,6 +1,6 @@
 package app
 
-import "github.com/EchoMusicApp/Echo-Music/internal/settings"
+import "github.com/agneax/raagnix/internal/settings"
 
 func (a *app) zoom() float32 {
 	return float32(settings.ClampZoom(a.settings.Zoom)) / 100

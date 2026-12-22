@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 func (a *app) artistSongs() (youtube.MusicItem, bool) {
@@ -174,7 +174,7 @@ func (a *app) withCollectionTracksResult(item youtube.MusicItem, key string, all
 		}
 	}
 	if a.isOpening(key) {
-		then(nil, "", errors.New("wait for Echo Music to finish opening this collection"))
+		then(nil, "", errors.New("wait for Raagnix to finish opening this collection"))
 		return
 	}
 	a.openingKey = key
@@ -224,7 +224,7 @@ func (a *app) withCollectionTracksResult(item youtube.MusicItem, key string, all
 		}
 		if err != nil {
 			a.notice = "Could not open “" + item.Title + "”: " + firstLine(err.Error())
-			then(nil, "", errors.New("could not open the collection; check that it opens in Echo Music"))
+			then(nil, "", errors.New("could not open the collection; check that it opens in Raagnix"))
 			return
 		}
 		songs := tracksOf(result, item.Thumbnail)

@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/credits"
-	"github.com/EchoMusicApp/Echo-Music/internal/lastfm"
-	"github.com/EchoMusicApp/Echo-Music/internal/secretfile"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/credits"
+	"github.com/agneax/raagnix/internal/lastfm"
+	"github.com/agneax/raagnix/internal/secretfile"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 var lastFMAPIKey, lastFMSecret string
@@ -20,16 +20,10 @@ var lastFMAPIKey, lastFMSecret string
 func lastFMClient() *lastfm.Client {
 	key, secret := lastFMAPIKey, lastFMSecret
 	if key == "" {
-		key = os.Getenv("ECHO_LASTFM_API_KEY")
-	}
-	if key == "" {
-		key = os.Getenv("MEIRO_LASTFM_API_KEY")
+		key = os.Getenv("RAAGNIX_LASTFM_API_KEY")
 	}
 	if secret == "" {
-		secret = os.Getenv("ECHO_LASTFM_SECRET")
-	}
-	if secret == "" {
-		secret = os.Getenv("MEIRO_LASTFM_SECRET")
+		secret = os.Getenv("RAAGNIX_LASTFM_SECRET")
 	}
 	return &lastfm.Client{Key: key, Secret: secret}
 }
@@ -385,7 +379,7 @@ func (a *app) saveLastFMCredentials() {
 	}
 	credStore := s.credStore
 	if credStore.Path == "" {
-		s.credErr = "Echo Music could not keep the Last.fm API credentials safely."
+		s.credErr = "Raagnix could not keep the Last.fm API credentials safely."
 		return
 	}
 	payload, err := json.Marshal(lastFMCredentials{APIKey: key, Secret: secret})
@@ -401,7 +395,7 @@ func (a *app) saveLastFMCredentials() {
 		s.credSaving = false
 		if err != nil {
 			log.Printf("last.fm: saving API credentials: %v", err)
-			s.credErr = "Echo Music could not keep the Last.fm API credentials safely."
+			s.credErr = "Raagnix could not keep the Last.fm API credentials safely."
 			return
 		}
 		s.connect.stop()
@@ -447,7 +441,7 @@ func (a *app) clearLastFMCredentials() {
 		s.credSaving = false
 		if err != nil {
 			log.Printf("last.fm: removing saved API credentials: %v", err)
-			s.credErr = "Echo Music could not remove the saved Last.fm API credentials."
+			s.credErr = "Raagnix could not remove the saved Last.fm API credentials."
 			return
 		}
 		s.connect.stop()

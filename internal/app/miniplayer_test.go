@@ -20,12 +20,12 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/artwork"
-	"github.com/EchoMusicApp/Echo-Music/internal/lyrics"
-	"github.com/EchoMusicApp/Echo-Music/internal/playstate"
-	"github.com/EchoMusicApp/Echo-Music/internal/settings"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/artwork"
+	"github.com/agneax/raagnix/internal/lyrics"
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/playstate"
+	"github.com/agneax/raagnix/internal/settings"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 func TestTrayIconUsesPlatformAppropriateMark(t *testing.T) {
@@ -191,11 +191,11 @@ func TestKeepRunningMakesTheMenuBarAvailable(t *testing.T) {
 	}
 
 	if a.answerClose(false, true) {
-		t.Fatal("Close Echo Music hid the window")
+		t.Fatal("Close Raagnix hid the window")
 	}
 	a.saver.Wait()
 	if saved := settings.Load(path); saved.CloseToTray == nil || *saved.CloseToTray {
-		t.Fatal("a remembered Close Echo Music was not kept")
+		t.Fatal("a remembered Close Raagnix was not kept")
 	}
 }
 
@@ -410,7 +410,9 @@ func TestWindowTakesTheArtworkColourAtTheDisplayScale(t *testing.T) {
 	}
 	tt.Advance(themeGlide + 20*time.Millisecond)
 	tt.Frame()
-	if want := m3.New(m3.Config{Seed: colour}, false).Scheme.Primary; shown.Scheme.Primary != want {
+	cfg := a.settings.Theme("")
+	cfg.Seed = colour
+	if want := m3.New(cfg, false).Scheme.Primary; shown.Scheme.Primary != want {
 		t.Fatalf("primary = %v, want the cover's %v", shown.Scheme.Primary, want)
 	}
 }
@@ -860,7 +862,7 @@ func TestNotchDisplayChangesRestoreTheMenuBarWithoutSaving(t *testing.T) {
 		t.Fatal("the unavailable display was not explained in Settings")
 	}
 	mini := ui.NewTester(a.miniPlayer, miniWidth, miniHeight)
-	if !mini.HasText("Track a") || !mini.HasText("Play") || !mini.HasText("Open Echo Music") {
+	if !mini.HasText("Track a") || !mini.HasText("Play") || !mini.HasText("Open Raagnix") {
 		t.Fatal("the fallback mini player lost the current song or controls")
 	}
 	a.setNotchCutout(mygo.Rectangle{X: -1200, Y: -800, Width: 220, Height: 32})
@@ -1292,7 +1294,7 @@ func TestNotchCoverKeepsPlayingAudio(t *testing.T) {
 	}
 }
 
-func TestNotchOpenEchoMusicCollapsesWithoutChangingPlayback(t *testing.T) {
+func TestNotchOpenRaagnixCollapsesWithoutChangingPlayback(t *testing.T) {
 	const cutoutWidth = 180
 	a := notchTestApp(t)
 	a.router.Push("/home")
@@ -1304,7 +1306,7 @@ func TestNotchOpenEchoMusicCollapsesWithoutChangingPlayback(t *testing.T) {
 	}
 	bounds := a.notch.bounds()
 	tt := ui.NewTester(a.notchView, bounds.Width, bounds.Height)
-	if tt.HasText("Open Echo Music") {
+	if tt.HasText("Open Raagnix") {
 		t.Fatal("main-window button appeared in the compact notch")
 	}
 	if err := tt.Click("Open notch lyrics"); err != nil {
@@ -1313,7 +1315,7 @@ func TestNotchOpenEchoMusicCollapsesWithoutChangingPlayback(t *testing.T) {
 	bounds = a.notch.bounds()
 	tt.SetSize(bounds.Width, bounds.Height)
 	tt.Advance(300 * time.Millisecond)
-	launch, found := tt.Find("Open Echo Music")
+	launch, found := tt.Find("Open Raagnix")
 	collapse, _ := tt.Find("Close notch lyrics")
 	if !found || launch.W < 28 || launch.H < 28 || launch.X < 0 || launch.X+launch.W > collapse.X || launch.Y+launch.H > 38 {
 		t.Fatalf("main-window target overlaps collapse/camera or leaves the header: %+v, collapse %+v", launch, collapse)
@@ -1326,13 +1328,13 @@ func TestNotchOpenEchoMusicCollapsesWithoutChangingPlayback(t *testing.T) {
 		tt.SetPreferences(ui.Preferences{ReduceMotion: reduced})
 		opened := a.notch.bounds()
 		if input == "keyboard" {
-			tabTo(t, tt, "Open Echo Music")
+			tabTo(t, tt, "Open Raagnix")
 			tt.Key(0, ui.KeyEnter)
-		} else if err := tt.Click("Open Echo Music"); err != nil {
+		} else if err := tt.Click("Open Raagnix"); err != nil {
 			t.Fatal(err)
 		}
 		if a.notch.expanded || !a.notch.transitioning || a.notch.bounds() != opened {
-			t.Fatalf("%s: opening Echo Music did not start an animated collapse", input)
+			t.Fatalf("%s: opening Raagnix did not start an animated collapse", input)
 		}
 		tt.Advance(40 * time.Millisecond)
 		panel, _ := tt.Find("Notch panel")
@@ -1342,11 +1344,11 @@ func TestNotchOpenEchoMusicCollapsesWithoutChangingPlayback(t *testing.T) {
 		tt.Advance(240 * time.Millisecond)
 		bounds = a.notch.bounds()
 		tt.SetSize(bounds.Width, bounds.Height)
-		if bounds.Width != cutoutWidth+2*notchWing || bounds.Height != 38 || a.notch.transitioning || tt.HasText("Open Echo Music") || tt.HasText("Keep these lyrics") || tt.HasText("Next") {
-			t.Fatalf("%s: opening Echo Music left an expanded notch", input)
+		if bounds.Width != cutoutWidth+2*notchWing || bounds.Height != 38 || a.notch.transitioning || tt.HasText("Open Raagnix") || tt.HasText("Keep these lyrics") || tt.HasText("Next") {
+			t.Fatalf("%s: opening Raagnix left an expanded notch", input)
 		}
 		if a.current.VideoID != "a" || a.player.Playing() || a.playbackPosition() != position || a.seekVersion != seekVersion || calls != 1 || a.nowPlaying.open || a.router.Path() != "/home" {
-			t.Fatalf("%s: opening Echo Music changed playback, the main page, or fetched lyrics again", input)
+			t.Fatalf("%s: opening Raagnix changed playback, the main page, or fetched lyrics again", input)
 		}
 		if err := tt.Click("Open notch lyrics from playback indicator"); err != nil {
 			t.Fatal(err)
@@ -1354,7 +1356,7 @@ func TestNotchOpenEchoMusicCollapsesWithoutChangingPlayback(t *testing.T) {
 		bounds = a.notch.bounds()
 		tt.SetSize(bounds.Width, bounds.Height)
 		tt.Advance(300 * time.Millisecond)
-		if !tt.HasText("Open Echo Music") || !tt.HasText("Keep these lyrics") || calls != 1 {
+		if !tt.HasText("Open Raagnix") || !tt.HasText("Keep these lyrics") || calls != 1 {
 			t.Fatal("reopening did not restore the panel and cached lyrics")
 		}
 	}

@@ -8,17 +8,17 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 const (
-	cardWidth     = 160
+	cardWidth     = 176
 	cardArt       = cardWidth
-	cardWideWidth = 284
+	cardWideWidth = 300
 	cardWideArtH  = 160
-	cardGap       = 4
-	shelfGap      = 8
+	cardGap       = 12
+	shelfGap      = 12
 	columnWidth   = 392
 	minTopColumn  = 340
 	rowHeight     = 64
@@ -71,6 +71,8 @@ func (a *app) pageList(c *ui.Context) {
 func (a *app) rowView(c *ui.Context, rows []row, i int) {
 	r := rows[i]
 	switch r.kind {
+	case rowWelcome:
+		a.homeWelcome(c)
 	case rowHero:
 		a.hero(c)
 	case rowTopResult:
@@ -487,17 +489,18 @@ func (a *app) card(c *ui.Context, item youtube.MusicItem, view cardView, queue [
 	kind := view.kind
 	key := view.key
 	curCardWidth := float32(cardWidth)
-	curArtWidth := float32(cardArt)
-	curArtHeight := float32(cardArt)
+	curArtWidth := float32(cardArt - 24)
+	curArtHeight := float32(cardArt - 24)
 	if item.IsWide() {
 		curCardWidth = float32(cardWideWidth)
-		curArtWidth = float32(cardWideWidth)
+		curArtWidth = float32(cardWideWidth - 24)
 		curArtHeight = float32(cardWideArtH)
 	}
 	card := ui.ButtonBase(c.Key(key))
 	hovered := card.Hovered()
-	card.Column().AlignItems(ui.Start).Width(curCardWidth).Shrink(0).Padding(0, 0, 12, 0).Gap(10).Radius(m3.Small).Cursor(ui.CursorPointer).
-		Background(m3.Layer(sc.Surface, sc.OnSurface, hoverOpacity(hovered || card.FocusVisible()))).
+	card.Column().AlignItems(ui.Start).Width(curCardWidth).Shrink(0).Padding(12).Gap(10).Radius(22).Cursor(ui.CursorPointer).
+		Background(m3.Layer(sc.SurfaceContainerLow, sc.OnSurface, hoverOpacity(hovered || card.FocusVisible()))).
+		Border(1, sc.OutlineVariant.Alpha(0.24)).
 		Label(item.Title)
 	played, menuClicked := false, false
 	var menuButton, menuAnchor ui.Element
@@ -548,10 +551,10 @@ func (a *app) card(c *ui.Context, item youtube.MusicItem, view cardView, queue [
 		if item.Target().Opens() {
 			art.Transition(ui.ElementTransition{Animation: &ui.Snappy, Match: coverMatch{card: key}})
 		}
-		ui.Column(c).Width(curCardWidth).Shrink(0).Padding(0, 4, 0, 4).Gap(4).Children(func() {
-			m3.EmphasizedText(c, m3.TitleSmall, item.Title).Width(curCardWidth - 8).SingleLine().TextColor(sc.OnSurface)
+		ui.Column(c).Width(curCardWidth - 24).Shrink(0).Gap(4).Children(func() {
+			m3.EmphasizedText(c, m3.TitleSmall, item.Title).Width(curCardWidth - 24).SingleLine().TextColor(sc.OnSurface)
 			if item.Subtitle != "" {
-				m3.Text(c, m3.BodySmall, item.Subtitle).Width(curCardWidth - 8).SingleLine().TextColor(sc.OnSurfaceVariant)
+				m3.Text(c, m3.BodySmall, item.Subtitle).Width(curCardWidth - 24).SingleLine().TextColor(sc.OnSurfaceVariant)
 			}
 		})
 		menuAnchor, hasAnchor = a.menu.pointerAnchor(c, view.menu)

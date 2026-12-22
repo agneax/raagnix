@@ -35,6 +35,7 @@ type RailSpec struct {
 	Items      []NavItem
 	Footer     []NavItem
 	Selected   string
+	Brand      string
 	Expanded   bool
 	HideToggle bool
 	TopInset   float32
@@ -59,6 +60,19 @@ func Rail(c *ui.Context, spec RailSpec) RailEvent {
 	rail.AlignItems(ui.Start).Children(func() {
 		if spec.TopInset > 0 {
 			ui.Box(c).Height(spec.TopInset).FillWidth().Shrink(0).DragWindow()
+		}
+		if spec.Brand != "" {
+			brand := ui.Row(c.Key("rail-brand")).Height(52).FillWidth().AlignItems(ui.Center).Gap(12)
+			brand.Padding(0, max(16, railWidth/2-19), 0, 16).Children(func() {
+				hue, chroma := HueOf(sc.Primary)
+				end := (Palette{Hue: hue + 30, Chroma: max(chroma, 0.12)}).Tone(58)
+				ui.Box(c).Size(38, 38).Radius(12).
+					LinearGradient(ui.LinearGradient{From: sc.Primary, To: end, Angle: 135, Oklab: true}).
+					Center().Children(func() {
+					ui.Icon(c, IconMusicNote).FontSize(19).TextColor(sc.OnPrimary)
+				})
+				EmphasizedText(c, TitleMedium, spec.Brand).SingleLine().TextColor(sc.OnSurface).Opacity(fade)
+			})
 		}
 		if !spec.HideToggle {
 			menu := railMenu(c, p, expanded)
@@ -118,12 +132,16 @@ func navItem(c *ui.Context, item NavItem, selected, expanded bool, fade, railWid
 	}
 	iconColor, labelColor := sc.OnSurfaceVariant, sc.OnSurfaceVariant
 	if selected {
-		iconColor, labelColor = sc.OnSecondaryContainer, sc.OnSecondaryContainer
+		iconColor, labelColor = sc.OnPrimary, sc.OnPrimary
 	}
 
 	b.Column().Width(railWidth).Height(navRowHeight).Justify(ui.Start).AlignItems(ui.Start).Cursor(ui.CursorPointer).Label(item.Label)
 	b.Children(func() {
-		pill := ui.Row(c).Radius(Full).AlignItems(ui.Center)
+		pillRadius := 14 + (Full-14)*(1-open)
+		if open > 0.5 {
+			pillRadius = 14
+		}
+		pill := ui.Row(c).Radius(pillRadius).AlignItems(ui.Center)
 		target := float32(0)
 		if selected {
 			target = 1
@@ -133,12 +151,17 @@ func navItem(c *ui.Context, item NavItem, selected, expanded bool, fade, railWid
 		marginTop := 22 + 6*open - height/2
 		fill := ui.Transparent
 		if selected {
-			fill = sc.SecondaryContainer.Alpha(sel)
+			fill = sc.SurfaceContainerHigh.Alpha(sel)
 		}
 		pill.Width(railWidth - 2*railInset)
 		pill.Height(height).Margin(marginTop, railInset, 0, railInset).Shrink(0).ClipX().
 			Background(StateFill(fill, sc.OnSurface, b.Hovered() && !selected, b.Pressed(), b.FocusVisible()))
-		focusRing(c, b, pill, Full)
+		if selected {
+			hue, chroma := HueOf(sc.Primary)
+			end := (Palette{Hue: hue + 30, Chroma: max(chroma, 0.12)}).Tone(58)
+			pill.LinearGradient(ui.LinearGradient{From: sc.Primary, To: end, Angle: 160, Oklab: true})
+		}
+		focusRing(c, b, pill, pillRadius)
 		pill.PaddingX(railIconInset).Gap(8)
 		pill.Children(func() {
 			ui.Icon(c, icon).FontSize(24).TextColor(iconColor).Shrink(0)

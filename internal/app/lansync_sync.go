@@ -16,9 +16,9 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/lansync"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/lansync"
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 type hostPairState struct {
@@ -199,7 +199,7 @@ func (a *app) pairCodeDialog(c *ui.Context) {
 	sc := m3.Of(c).Scheme
 	m3.Dialog(c, &d.open, 420, func() {
 		m3.EmphasizedText(c, m3.HeadlineSmall, "Pair with "+d.peer.Name)
-		m3.Text(c, m3.BodyMedium, "Enter the 6-digit Echo Connect code shown on your phone to bind devices and sync your Google account & playlists.").TextColor(sc.OnSurfaceVariant)
+		m3.Text(c, m3.BodyMedium, "Enter the 6-digit Raagnix Connect code shown on your phone to bind devices and sync your Google account & playlists.").TextColor(sc.OnSurfaceVariant)
 		rem := int(time.Until(d.expiresAt).Seconds())
 		if rem > 0 {
 			m3.Text(c, m3.LabelMedium, fmt.Sprintf("Code expires in %ds", rem)).TextColor(sc.Primary)
@@ -496,7 +496,7 @@ func syncedPlaylistsPath() string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(dir, "echo_connect_playlists.json")
+	return filepath.Join(dir, "raagnix_connect_playlists.json")
 }
 
 func (a *app) loadSyncedPlaylists() {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 type upNextState struct {

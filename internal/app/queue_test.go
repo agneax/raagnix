@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 func TestQueueKeepsItsPlaceThroughChanges(t *testing.T) {

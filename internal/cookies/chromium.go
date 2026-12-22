@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/fsutil"
-	"github.com/EchoMusicApp/Echo-Music/internal/proc"
+	"github.com/agneax/raagnix/internal/fsutil"
+	"github.com/agneax/raagnix/internal/proc"
 )
 
 type keychainKey struct{ service, account string }
@@ -48,7 +48,7 @@ func readChromiumCookies(ctx context.Context, profile string, aesKey []byte) (st
 	if database == "" {
 		return "", fmt.Errorf("%s has no cookie database", profile)
 	}
-	directory, err := proc.MkdirTemp("echomusic-cookies-")
+	directory, err := proc.MkdirTemp("raagnix-cookies-")
 	if err != nil {
 		return "", err
 	}

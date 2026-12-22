@@ -21,7 +21,7 @@ const commandWaitDelay = 5 * time.Second
 
 const StaleAge = 2 * time.Hour
 
-const tempRootPrefix = "echomusic-tmp-"
+const tempRootPrefix = "raagnix-tmp-"
 
 var (
 	toolsDirMu        sync.RWMutex

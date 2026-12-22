@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const Env = "MEIRO_MEMPROF"
+const Env = "RAAGNIX_MEMPROF"
 
 func Start(interval time.Duration) (stop func()) {
 	dir := os.Getenv(Env)

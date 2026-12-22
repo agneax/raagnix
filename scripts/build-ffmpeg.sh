@@ -4,7 +4,7 @@
 #   scripts/build-ffmpeg.sh darwin-arm64
 #   scripts/build-ffmpeg.sh windows-amd64
 #
-# Echo Music uses ffmpeg for one thing: decoding the audio of one stream (Opus in
+# Raagnix uses ffmpeg for one thing: decoding the audio of one stream (Opus in
 # WebM, AAC in MP4, and the files of the audio cache) to raw PCM, at the
 # playback speed chosen (atempo), and reading
 # the length of a cached file. So the build keeps just that: the demuxers,

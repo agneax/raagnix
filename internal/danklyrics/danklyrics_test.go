@@ -8,7 +8,7 @@ import (
 
 	dux "github.com/duxlabs-dev/dux-go/lyrics"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/lyrics"
+	"github.com/agneax/raagnix/internal/lyrics"
 )
 
 func wordResult(source dux.Provider, name string) *dux.Result {

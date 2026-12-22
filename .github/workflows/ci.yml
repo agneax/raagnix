@@ -156,7 +156,7 @@ jobs:
   build-macos:
     name: 5. Build macOS
     needs: [test-and-verify]
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -170,9 +170,9 @@ jobs:
           version="$(jq -r .version mygo.json)"
           ./scripts/fetch-tools.sh --minimal darwin-arm64
           ./scripts/fetch-tools.sh --minimal darwin-amd64
-          go tool mygo build -o dist -platform darwin/universal
+          go tool mygo build -o dist -platform darwin/universal -skip-dmg
           mkdir -p artifacts
-          cp dist/darwin-universal/*.dmg "artifacts/Raagnix-Music-${version}-macos-universal.dmg"
+          (cd dist/darwin-universal && zip -ry "../../artifacts/Raagnix-Music-${version}-macos-universal.zip" *.app)
           ls -lh artifacts/
 
       - uses: actions/upload-artifact@v4

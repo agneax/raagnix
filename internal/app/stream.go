@@ -9,8 +9,8 @@ import (
 
 	"github.com/agneax/raagnix/internal/audio"
 	"github.com/agneax/raagnix/internal/settings"
-	"github.com/agneax/raagnix/internal/ytdlp"
 	"github.com/agneax/raagnix/internal/youtube"
+	"github.com/agneax/raagnix/internal/ytdlp"
 )
 
 func resolveAudio(client *youtube.Client, auth *audioAuth, traces *resolveTraces) audio.Resolver {

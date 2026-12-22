@@ -4,8 +4,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/EchoMusicApp/Echo-Music/internal/fonts"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
+	"github.com/agneax/raagnix/internal/fonts"
+	"github.com/agneax/raagnix/internal/m3"
 )
 
 type themeState struct {

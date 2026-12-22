@@ -1,5 +1,5 @@
 # The release targets the app is built for, one platform() each, so
-# `bazel build --config=<name> //:meiro` cross-compiles without any GOOS or
+# `bazel build --config=<name> //:raagnix` cross-compiles without any GOOS or
 # GOARCH juggling. rules_go picks the matching Go toolchain from these
 # constraints.
 #

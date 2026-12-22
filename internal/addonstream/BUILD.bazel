@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "addonstream",
     srcs = ["addonstream.go"],
-    importpath = "github.com/EchoMusicApp/Echo-Music/internal/addonstream",
+    importpath = "github.com/agneax/raagnix/internal/addonstream",
     visibility = ["//:__subpackages__"],
 )
 

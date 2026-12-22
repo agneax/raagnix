@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/ytdlp"
+	"github.com/agneax/raagnix/internal/ytdlp"
 )
 
 type Source struct {

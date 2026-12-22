@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 type itemMenu struct {

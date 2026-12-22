@@ -9,9 +9,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/cookies"
-	"github.com/EchoMusicApp/Echo-Music/internal/secretfile"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/cookies"
+	"github.com/agneax/raagnix/internal/secretfile"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 type session struct {
@@ -164,10 +164,10 @@ func (s *accountState) openSession(ctx context.Context, cookie string, from sess
 		}
 		if from.email != "" {
 			if details.Email == "" {
-				return nil, errors.New("YouTube returned no email address for the selected Google account; Echo Music could not verify your selection")
+				return nil, errors.New("YouTube returned no email address for the selected Google account; Raagnix could not verify your selection")
 			}
 			if !strings.EqualFold(details.Email, from.email) {
-				return nil, errors.New("YouTube returned a different Google account than the one you selected; Echo Music did not save the session")
+				return nil, errors.New("YouTube returned a different Google account than the one you selected; Raagnix did not save the session")
 			}
 		}
 		return &session{client: client, cookie: cookie, details: *details, channel: channel, accountIndex: from.accountIndex}, nil
@@ -257,7 +257,7 @@ func (a *app) endSession(reason string) {
 	}
 }
 
-const sessionExpiredNotice = "Your session expired. Sign in again."
+const sessionExpiredNotice = "Your saved music session expired."
 
 func (a *app) expireSession() {
 	a.endSession(sessionExpiredNotice)

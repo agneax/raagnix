@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/playstate"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/playstate"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 const (
@@ -17,6 +17,7 @@ type rowKind uint8
 
 const (
 	rowHero rowKind = iota
+	rowWelcome
 	rowTopResult
 	rowHeading
 	rowCards
@@ -62,7 +63,7 @@ func (r row) key() any {
 		return strconv.Itoa(int(r.kind)) + ":" + r.shelf + "#" + strconv.Itoa(r.position)
 	case rowCards, rowColumns, rowHeading:
 		return strconv.Itoa(int(r.kind)) + ":" + r.shelf
-	case rowHero, rowMore, rowLoading, rowError, rowEmpty, rowStreaming, rowSimilar:
+	case rowHero, rowWelcome, rowMore, rowLoading, rowError, rowEmpty, rowStreaming, rowSimilar:
 	}
 	return strconv.Itoa(int(r.kind)) + ":" + r.title
 }
@@ -174,6 +175,9 @@ func buildRows(rows []row, playable []youtube.MusicItem, r *route, s *pageState,
 		return append(rows, row{kind: rowLoading, track: noTrack}), playable
 	case s.err != "":
 		return append(rows, row{kind: rowError, title: s.err, offline: s.offline, track: noTrack}), playable
+	}
+	if r.id == routeHome {
+		rows = append(rows, row{kind: rowWelcome, title: "home-welcome", track: noTrack})
 	}
 	hiddenAI := false
 	keep := func(item youtube.MusicItem) bool {
@@ -468,7 +472,7 @@ func buildRows(rows []row, playable []youtube.MusicItem, r *route, s *pageState,
 	case s.more != "" && r.id != routeSearch && r.id != routePlaylist:
 		rows = append(rows, row{kind: rowMore, title: "Show more", track: noTrack})
 	}
-	if len(rows) == 0 || (len(rows) == 1 && rows[0].kind == rowHero) ||
+	if len(rows) == 0 || (len(rows) == 1 && (rows[0].kind == rowHero || rows[0].kind == rowWelcome)) ||
 		(searching && len(rows) == 2 && rows[0].kind == rowHero && rows[1].shelf == "playlist-sort-header") {
 		title, body := r.empty.title, r.empty.body
 		switch {

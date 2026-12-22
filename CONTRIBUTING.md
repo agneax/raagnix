@@ -1,13 +1,13 @@
-# Contributing to Echo Music Desktop
+# Contributing to Raagnix
 
-Thank you for helping improve **Echo Music Desktop**, the native desktop client for [Echo Music](https://github.com/EchoMusicApp/Echo-Music).
+Thank you for helping improve **Raagnix**, the native desktop music player.
 
 ## Development Setup
 
 1. Install **Go 1.27+** (matching `go.mod`).
 2. Clone the repository:
    ```bash
-   git clone https://github.com/EchoMusicApp/Desktop.git
+   git clone https://github.com/agneax/raagnix.git
    cd Desktop
    ```
 3. Run the app in development mode or run the test suite:

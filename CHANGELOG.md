@@ -1,6 +1,14 @@
 # Changelog
 
-All notable changes to **Echo Music Desktop** are documented in this file.
+All notable changes to **Raagnix** are documented in this file.
+
+## [1.2.0] - 2026-12-22
+
+### Changed
+- Rebranded the desktop app as **Raagnix** and applied the warm ember dark theme from the Raagnix design concept.
+- Aligned Home hero, navigation rail, and player bar with the Raagnix HTML design (glass eyebrow badge, gradient nav/play controls, top progress bar, circular player art).
+- Added a rounded-square SVG app icon (`assets/icon.svg`, `resources/icon.svg`) and updated `resources/icon.png`.
+- Updated desktop bundle identifiers, launchers, Linux packages, launcher artwork, and user-facing documentation.
 
 ## [1.1.1] - 2026-12-16
 
@@ -8,12 +16,12 @@ All notable changes to **Echo Music Desktop** are documented in this file.
 - **Background `yt-dlp` Auto-Update & System Override** (#61, #80): Automatically checks for newer `yt-dlp` releases on startup and updates silently in the background; shows **Update yt-dlp** in **Settings → About & Support** when an update is available, adds a **Prefer system yt-dlp** toggle, and increases the tool version lookup timeout so macOS `yt-dlp` never reports `unknown`.
 - **Lyrics Sync Offset & Video Title Cleanup**: Strips video tags (`(Official Video)`, `[4K]`, etc.) during lyrics lookup on video tracks and adds real-time `-0.5s` / `+0.5s` lyrics sync offset controls in the lyrics bar.
 - **Brave Origin Cookie Import** (#71): Added **Brave Origin** browser discovery and cookie import paths on Linux, macOS, and Windows.
-- **Arch Linux AUR Packaging** (#76): Added `packaging/aur/PKGBUILD` for `echo-music`.
+- **Arch Linux AUR Packaging** (#76): Added `packaging/aur/PKGBUILD` for `raagnix`.
 
 ### Fixes
 - **Audio Buffering & Glitches** (#60, #73, #77): Set `oto.NewContextOptions.BufferSize` to `150ms` in `player.openOto` to prevent audio underruns and micro-stutters during CPU/UI spikes.
 - **Keep Machine Awake While Playing** (#69, PR #84): Held a `KeepRunning` power request during active playback and released it on pause or queue completion.
-- **Echo Connect Pairing, LAN Discovery & Synced Lyrics** (#72, PR #41): Improved mDNS interface selection and virtual/VPN adapter filtering, surfaced pairing reachability errors, and synced lyrics with the active remote peer's `PositionMs` and track changes.
+- **Raagnix Connect Pairing, LAN Discovery & Synced Lyrics** (#72, PR #41): Improved mDNS interface selection and virtual/VPN adapter filtering, surfaced pairing reachability errors, and synced lyrics with the active remote peer's `PositionMs` and track changes.
 - **Add-on Stream Hedged Piece Racing** (PR #62): Added hedged racing requests, a 30s first-byte allowance, 2 MB pieces, and 4 MB next-track prefetch in `internal/addonstream` to prevent mid-song stalls.
 - **Detail Loading Skeleton**: Removed the duplicate hero placeholder block below the real hero header in `detailSkeleton`.
 - **Settings UI Polish**: Removed the squarish icon container background in `settingsCard` and gave every Settings section a distinct icon (including the official Last.fm logo for **Last.fm** and robot icon for **AI Control**).
@@ -43,7 +51,7 @@ All notable changes to **Echo Music Desktop** are documented in this file.
 ## [1.0.1] - 2026-11-28
 
 ### Features
-- **Echo Connect**: Added 6-digit LAN pairing, account/playlist sync, synced Spotify playlists, playback handoff, and remote control.
+- **Raagnix Connect**: Added 6-digit LAN pairing, account/playlist sync, synced Spotify playlists, playback handoff, and remote control.
 - **Redesigned Settings**: Added collapsible category rail, **AI Control (MCP)** section, and Continue Listening podcasts.
 
 ### Fixes

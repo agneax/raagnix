@@ -126,9 +126,9 @@ alias(
 )
 
 go_library(
-    name = "echo_music_lib",
+    name = "raagnix_lib",
     srcs = ["main.go"],
-    importpath = "github.com/EchoMusicApp/Echo-Music",
+    importpath = "github.com/agneax/raagnix",
     visibility = ["//visibility:private"],
     deps = [
         "//internal/app",
@@ -137,13 +137,7 @@ go_library(
 )
 
 go_binary(
-    name = "echo_music",
-    embed = [":echo_music_lib"],
-    visibility = ["//visibility:public"],
-)
-
-alias(
-    name = "meiro",
-    actual = ":echo_music",
+    name = "raagnix",
+    embed = [":raagnix_lib"],
     visibility = ["//visibility:public"],
 )

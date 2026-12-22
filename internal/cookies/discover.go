@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/proc"
+	"github.com/agneax/raagnix/internal/proc"
 )
 
 type browserFamily uint8

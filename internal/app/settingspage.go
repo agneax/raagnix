@@ -11,26 +11,22 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/audio"
-	"github.com/EchoMusicApp/Echo-Music/internal/keymap"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/player"
-	"github.com/EchoMusicApp/Echo-Music/internal/settings"
+	"github.com/agneax/raagnix/internal/audio"
+	"github.com/agneax/raagnix/internal/keymap"
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/player"
+	"github.com/agneax/raagnix/internal/settings"
 )
 
 var swatches = []struct{ name, hex string }{
-	{"Violet", "#6750a4"},
-	{"Indigo", "#4c5ed6"},
-	{"Blue", "#1b6ef3"},
-	{"Sky", "#0288d1"},
-	{"Teal", "#00897b"},
-	{"Green", "#2e8b3a"},
-	{"Lime", "#7a9a00"},
-	{"Amber", "#d99a00"},
-	{"Orange", "#e0620d"},
-	{"Red", "#d6323a"},
-	{"Rose", "#d81b78"},
-	{"Orchid", "#a73fc0"},
+	{"Ember", "#f45b22"},
+	{"Rose", "#dc4b82"},
+	{"Violet", "#8b6ce4"},
+	{"Ocean", "#228ed0"},
+	{"Mint", "#37a882"},
+	{"Lime", "#8cbf3f"},
+	{"Gold", "#e7a22e"},
+	{"Mono", "#94918b"},
 }
 
 type settingsRow struct {
@@ -47,24 +43,17 @@ type settingsSearchState struct {
 }
 
 var settingsRows = []settingsRow{
-	{key: "h-account", heading: "Account and Sync"},
-	{key: "account", search: "sign in profile account session", card: (*app).accountCard},
-	{key: "lastfm", search: "lastfm last.fm scrobble scrobbling api key secret profile", card: (*app).lastFMCard},
-	{key: "echo-connect", search: "echo connect lan sync pair code spotify playlists handoff remote phone", card: (*app).echoConnectCard},
-
 	{key: "h-look", heading: "Appearance and sound"},
 	{key: "appearance", search: "theme appearance system light dark colour color colours colors violet indigo blue sky teal green lime amber orange red rose orchid hue palette tonal spot vibrant expressive neutral monochrome artwork dynamic matugen source wavy progress wave flat bar codec show codec on player bitrate", card: (*app).appearanceCard},
 	{key: "sound", search: "sound audio normalize loudness logarithmic equaliser equalizer bass treble preset volume", card: (*app).soundCard},
 
 	{key: "h-playback", heading: "Playback"},
-	{key: "playback", search: "auto skip disliked songs thumbs down premium account bitrate quality cookies yt-dlp authenticated", card: (*app).playbackCard},
+	{key: "playback", search: "auto skip disliked songs thumbs down", card: (*app).playbackCard},
 	{key: "audio-quality", search: "audio quality streaming bitrate kbps low medium high lossless opus auto data saver loudness preset quiet normal loud aggressive", card: (*app).audioQualityCard},
-	{key: "extensions", search: "extensions extension add-on addon addons plugin plugins third party lossless flac 320kbps server source bitchord", card: (*app).extensionsCards},
 	{key: "crossfade", search: "crossfade fade transition gap between tracks songs seconds", card: (*app).crossfadeCard},
 	{key: "ai", search: "ai artificial intelligence generated exclude skip filter songs", card: (*app).aiFilterCard},
 
 	{key: "h-system", heading: "System"},
-	{key: "ai-control", search: "mcp ai control agent claude cursor antigravity server prompt", card: (*app).aiControlCard},
 	{key: "desktop", search: "desktop linux notifications discord rich presence activity status tray icon wordmark o mark low key subtle notch macbook lyrics", card: (*app).desktopCard},
 	{key: "keyboard", search: "keyboard shortcuts keys", card: (*app).keyboardCard},
 
@@ -75,10 +64,6 @@ var settingsRows = []settingsRow{
 
 	{key: "h-about", heading: "About and support"},
 	{key: "updates", search: "about updates version", card: (*app).updatesCard},
-	{key: "support", search: "support donate donation tip buy me a coffee upi gpay github sponsors patreon bitcoin ethereum solana crypto", card: (*app).supportCard},
-	{key: "tools", search: "support tools", card: (*app).toolsCard},
-	{key: "report", search: "support report problem bug", card: (*app).reportCard},
-	{key: "logs", search: "logs folder diagnostics", card: (*app).logsCard},
 }
 
 func settingsRowsFor(query string) []settingsRow {
@@ -158,6 +143,10 @@ func (a *app) closeSettingsSearch() {
 func (a *app) settingsPage(c *ui.Context) {
 	sc := m3.Of(c).Scheme
 	query := strings.TrimSpace(a.settingsSearch.query)
+	if query == "" {
+		a.referenceSettingsPage(c, sc)
+		return
+	}
 	filtered := settingsRowsFor(query)
 	if len(filtered) == 0 {
 		ui.Column(c).Fill().Center().Gap(10).Children(func() {
@@ -167,11 +156,6 @@ func (a *app) settingsPage(c *ui.Context) {
 			m3.EmphasizedText(c, m3.TitleMedium, "No settings found").TextColor(sc.OnSurface)
 			m3.Text(c, m3.BodyMedium, "Try another search.").TextColor(sc.OnSurfaceVariant)
 		})
-		return
-	}
-	w, _ := c.Size()
-	if query == "" {
-		a.settingsCategorizedPage(c, sc, w)
 		return
 	}
 	a.list.Key = func(i int) any {
@@ -203,212 +187,27 @@ func (a *app) settingsPage(c *ui.Context) {
 	}).Grow(1).Padding(0, 0, a.clearance()-16).TrackScroll(a.page.scroll)
 }
 
-type settingsCategory struct {
-	title    string
-	subtitle string
-	icon     *ui.SVG
-	render   func(a *app, c *ui.Context)
-}
-
-var settingsCategories = []settingsCategory{
-	{
-		title:    "Account",
-		subtitle: "Manage your YouTube Music session, connected profile, and Last.fm scrobbling.",
-		icon:     m3.IconPerson,
-		render: func(a *app, c *ui.Context) {
-			a.accountCard(c)
-			a.lastFMCard(c)
-		},
-	},
-	{
-		title:    "Echo Connect",
-		subtitle: "Pair with your phone over Wi-Fi for playback handoff, account login, and playlist sync.",
-		icon:     m3.IconEchoConnect,
-		render: func(a *app, c *ui.Context) {
-			a.echoConnectCard(c)
-		},
-	},
-	{
-		title:    "Appearance",
-		subtitle: "Customize theme mode, dynamic colors, player progress bar, and UI zoom.",
-		icon:     m3.IconPalette,
-		render: func(a *app, c *ui.Context) {
-			a.appearanceCard(c)
-		},
-	},
-	{
-		title:    "Playback & Sound",
-		subtitle: "Configure audio quality, loudness preset, crossfade, AI track filtering, and equalizer.",
-		icon:     m3.IconMusicNote,
-		render: func(a *app, c *ui.Context) {
-			a.playbackCard(c)
-			a.audioQualityCard(c)
-			a.soundCard(c)
-			a.crossfadeCard(c)
-			a.aiFilterCard(c)
-		},
-	},
-	{
-		title:    "Extensions",
-		subtitle: "Add third-party audio add-ons, such as lossless servers, and choose when playback uses them.",
-		icon:     m3.IconExtension,
-		render: func(a *app, c *ui.Context) {
-			a.extensionsCards(c)
-		},
-	},
-	{
-		title:    "AI Control",
-		subtitle: "Connect local AI assistants via Model Context Protocol (MCP) to control playback and queues.",
-		icon:     m3.IconSmartToy,
-		render: func(a *app, c *ui.Context) {
-			a.aiControlCard(c)
-		},
-	},
-	{
-		title:    "Desktop & Shortcuts",
-		subtitle: "System integrations, notch player, Discord Rich Presence, and keyboard shortcuts.",
-		icon:     m3.IconComputer,
-		render: func(a *app, c *ui.Context) {
-			a.desktopCard(c)
-			a.keyboardCard(c)
-		},
-	},
-	{
-		title:    "Storage & Privacy",
-		subtitle: "Manage song cache, diagnostics telemetry, and listening history.",
-		icon:     m3.IconShield,
-		render: func(a *app, c *ui.Context) {
-			a.playbackCacheCard(c)
-			a.privacyCard(c)
-			a.historyCard(c)
-		},
-	},
-	{
-		title:    "About & Support",
-		subtitle: "Updates, bundled media tools, logs, bug reports, and project support.",
-		icon:     m3.IconInfo,
-		render: func(a *app, c *ui.Context) {
-			a.contributorsCard(c)
-			a.updatesCard(c)
-			a.toolsCard(c)
-			a.reportCard(c)
-			a.logsCard(c)
-			a.supportCard(c)
-		},
-	},
-}
-
-func (a *app) echoConnectCard(c *ui.Context) {
-	a.settingsCard(c, "Echo Connect", m3.IconEchoConnect, func() {
-		a.lanSyncSetting(c)
-	})
-}
-
-func (a *app) aiControlCard(c *ui.Context) {
-	a.settingsCard(c, "AI Control (MCP)", m3.IconSmartToy, func() {
-		a.mcpSetting(c)
-	})
-}
-
-func (a *app) settingsCategorizedPage(c *ui.Context, sc m3.Scheme, width float32) {
-	if a.settingsTab < 0 || a.settingsTab >= len(settingsCategories) {
-		a.settingsTab = 0
-	}
-	active := settingsCategories[a.settingsTab]
-
-	renderNavItem := func(idx int, cat settingsCategory, compact bool) {
-		selected := a.settingsTab == idx
-		bg := ui.Transparent
-		fg := sc.OnSurfaceVariant
-		if selected {
-			bg = sc.SecondaryContainer
-			fg = sc.OnSecondaryContainer
-		}
-		btn := ui.ButtonBase(c.Key("settings-tab-" + strconv.Itoa(idx)))
-		if compact {
-			btn.Height(36).Padding(0, 14).Radius(m3.Full).Gap(8).Justify(ui.Start).AlignItems(ui.Center).Cursor(ui.CursorPointer)
-		} else {
-			btn.FillWidth().Height(42).Padding(0, 16).Radius(m3.Full).Gap(12).Justify(ui.Start).AlignItems(ui.Center).Cursor(ui.CursorPointer)
-		}
-		btn.Label(cat.title).
-			Background(m3.StateFill(bg, sc.OnSurface, btn.Hovered(), btn.Pressed(), btn.FocusVisible()))
-		btn.Children(func() {
-			ui.Icon(c, cat.icon).FontSize(18).TextColor(fg).Shrink(0)
-			if selected {
-				m3.EmphasizedText(c, m3.LabelLarge, cat.title).TextColor(fg).SingleLine()
-			} else {
-				m3.Text(c, m3.LabelLarge, cat.title).TextColor(fg).SingleLine()
+func (a *app) referenceSettingsPage(c *ui.Context, sc m3.Scheme) {
+	section := func(title string, cards ...func(*app, *ui.Context)) {
+		m3.Text(c, m3.LabelLarge, strings.ToUpper(title)).TextColor(sc.Primary).
+			LetterSpacing(1.1).Padding(20, 4, 8)
+		ui.Column(c).FillWidth().Gap(12).Children(func() {
+			for _, card := range cards {
+				card(a, c)
 			}
 		})
-		if btn.Clicked() {
-			a.settingsTab = idx
-			a.page.scroll = &ui.ScrollState{}
-		}
 	}
 
-	if width < 760 {
-		ui.Scroll(c.Key("settings-narrow")).Grow(1).MinHeight(0).TrackScroll(a.page.scroll).Children(func() {
-			ui.Column(c).FillWidth().Padding(8, pageGutter, a.clearance()).Gap(14).Children(func() {
-				ui.Row(c).FillWidth().Gap(8).Wrap().Children(func() {
-					for i, cat := range settingsCategories {
-						renderNavItem(i, cat, true)
-					}
-				})
-				ui.Column(c).Gap(2).Padding(4, 2).Children(func() {
-					m3.EmphasizedText(c, m3.HeadlineSmall, active.title).TextColor(sc.OnSurface)
-					m3.Text(c, m3.BodyMedium, active.subtitle).TextColor(sc.OnSurfaceVariant)
-				})
-				ui.Column(c).FillWidth().Gap(14).Children(func() {
-					active.render(a, c)
-				})
-			})
-		})
-		return
-	}
-
-	ui.Row(c.Key("settings-split")).Grow(1).FillWidth().MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-		// Left category rail reusing m3.Rail so icons, sizing, collapse/expand, and spacing match main rail
-		ui.Column(c.Key("settings-rail-wrap")).FillHeight().MinHeight(0).Shrink(0).
-			BorderWidth(0, 1, 0, 0).BorderColor(sc.OutlineVariant.Alpha(0.2)).
-			Children(func() {
-				navItems := make([]m3.NavItem, len(settingsCategories))
-				for i, cat := range settingsCategories {
-					navItems[i] = m3.NavItem{
-						ID:       strconv.Itoa(i),
-						Label:    cat.title,
-						Icon:     cat.icon,
-						Selected: cat.icon,
-					}
-				}
-				ev := m3.Rail(c, m3.RailSpec{
-					Items:      navItems,
-					Selected:   strconv.Itoa(a.settingsTab),
-					Expanded:   true,
-					HideToggle: true,
-				})
-				if ev.Item != "" {
-					if idx, err := strconv.Atoi(ev.Item); err == nil && idx >= 0 && idx < len(settingsCategories) {
-						a.settingsTab = idx
-					}
-				}
-			})
-
-		// Right scrollable content pane with per-tab ScrollState to prevent scroll jitter
-		if len(a.settingsScrolls) < len(settingsCategories) {
-			grown := make([]ui.ScrollState, len(settingsCategories))
-			copy(grown, a.settingsScrolls)
-			a.settingsScrolls = grown
-		}
-		scrollState := &a.settingsScrolls[a.settingsTab]
-		ui.Scroll(c.Key("settings-content-" + strconv.Itoa(a.settingsTab))).Grow(1).FillHeight().MinHeight(0).TrackScroll(scrollState).Children(func() {
-			ui.Column(c).FillWidth().AlignItems(ui.Start).Padding(16, pageGutter, a.clearance()).Children(func() {
-				ui.Column(c).FillWidth().MaxWidth(760).Gap(14).Children(func() {
-					ui.Column(c).Gap(2).Padding(0, 4, 4, 4).Children(func() {
-						m3.EmphasizedText(c, m3.HeadlineSmall, active.title).TextColor(sc.OnSurface)
-						m3.Text(c, m3.BodyMedium, active.subtitle).TextColor(sc.OnSurfaceVariant)
-					})
-					active.render(a, c)
-				})
+	ui.Scroll(c.Key("settings-reference")).Grow(1).FillWidth().MinHeight(0).TrackScroll(a.page.scroll).Children(func() {
+		ui.Column(c).FillWidth().AlignItems(ui.Center).Padding(16, pageGutter, a.clearance()).Children(func() {
+			ui.Column(c).FillWidth().MaxWidth(860).Gap(4).Children(func() {
+				m3.EmphasizedText(c, m3.DisplaySmall, "Settings").TextColor(sc.OnSurface)
+				m3.Text(c, m3.BodyLarge, "Make Raagnix sound and feel like yours.").TextColor(sc.OnSurfaceVariant).Padding(0, 4, 12)
+				section("Appearance", (*app).appearanceCard)
+				section("Sound", (*app).soundCard, (*app).audioQualityCard, (*app).crossfadeCard)
+				section("Playback", (*app).playbackCard, (*app).aiFilterCard)
+				section("System & privacy", (*app).desktopCard, (*app).keyboardCard, (*app).playbackCacheCard, (*app).privacyCard, (*app).historyCard)
+				section("About", (*app).updatesCard)
 			})
 		})
 	})
@@ -416,15 +215,16 @@ func (a *app) settingsCategorizedPage(c *ui.Context, sc m3.Scheme, width float32
 
 func (a *app) settingsCard(c *ui.Context, title string, icon *ui.SVG, build func()) {
 	sc := m3.Of(c).Scheme
-	ui.Column(c).Padding(16, 20).Gap(12).Radius(m3.ExtraLarge).
-		Background(sc.SurfaceContainerLow).
-		Border(1, sc.OutlineVariant.Alpha(0.24)).
+	ui.Column(c).Padding(18, 22).Gap(14).Radius(26).
+		Background(sc.SurfaceContainerLow.Alpha(0.82)).
+		Border(1, sc.OutlineVariant.Alpha(0.28)).
 		Children(func() {
-			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-				ui.Icon(c, icon).FontSize(20).TextColor(sc.Primary)
+			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
+				ui.Box(c).Size(40, 40).Radius(14).Background(sc.PrimaryContainer.Alpha(0.74)).Center().Children(func() {
+					ui.Icon(c, icon).FontSize(20).TextColor(sc.Primary)
+				})
 				m3.EmphasizedText(c, m3.TitleMedium, title).TextColor(sc.OnSurface)
 			})
-			ui.Box(c).Height(1).FillWidth().Background(sc.OutlineVariant.Alpha(0.1))
 			build()
 		})
 }
@@ -549,7 +349,7 @@ func (a *app) playbackCacheCard(c *ui.Context) {
 	sc := m3.Of(c).Scheme
 	a.settingsCard(c, "Playback cache", m3.IconStorage, func() {
 		ui.Column(c).Gap(12).Children(func() {
-			settingLabel(c, "Keep recent songs", "Enter any non-negative whole number and press Enter to apply. Set 0 to turn the cache off. Older songs are removed first; each is kept in the format YouTube serves it, in a private Echo Music cache folder.")
+			settingLabel(c, "Keep recent songs", "Enter any non-negative whole number and press Enter to apply. Set 0 to turn the cache off. Older songs are removed first; each is kept in the format YouTube serves it, in a private Raagnix cache folder.")
 			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
 				input := ui.TextInputBase(c.Key("audio-cache-limit"), &a.cacheSongsText).
 					Width(128).Height(48).Shrink(0).Padding(12).Radius(m3.Medium).Background(sc.SurfaceContainerHigh).
@@ -567,7 +367,7 @@ func (a *app) playbackCacheCard(c *ui.Context) {
 			if a.cacheLimitError != "" {
 				m3.Text(c, m3.BodyMedium, a.cacheLimitError).TextColor(sc.Error)
 			}
-			settingLabel(c, "Cache folder", "Echo Music creates a private ‘Echo Music Audio Cache’ folder inside this location. Changing folders removes the songs Echo Music cached in the old one.")
+			settingLabel(c, "Cache folder", "Raagnix creates a private ‘Raagnix Audio Cache’ folder inside this location. Changing folders removes the songs Raagnix cached in the old one.")
 			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
 				location := a.cacheDirectoryText
 				if location == "" {
@@ -728,15 +528,6 @@ func formatDB(db float64) string {
 func (a *app) playbackCard(c *ui.Context) {
 	a.settingsCard(c, "Playback", m3.IconPlay, func() {
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
-			settingLabel(c, "Play audio as my account", "Gives YouTube Premium its higher bitrate. Needs sign-in; starting a song takes a few seconds longer.").Grow(1)
-			on := a.settings.AccountAudio
-			if m3.Switch(c, &on, "Play audio as my account").Changed() {
-				a.settings.AccountAudio = on
-				a.syncAudioAuth()
-				a.saveSettings()
-			}
-		})
-		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
 			settingLabel(c, "Auto-skip disliked songs", "Only songs known to be disliked are skipped.").Grow(1)
 			on := a.settings.AutoSkipDisliked
 			if m3.Switch(c, &on, "Skip disliked songs").Changed() {
@@ -780,7 +571,7 @@ func (a *app) aiFilterCard(c *ui.Context) {
 	a.settingsCard(c, "AI-generated songs", m3.IconAutoAwesome, func() {
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
 			settingLabel(c, "Skip AI-generated songs",
-				"Skip songs YouTube marks as made with AI. Echo Music checks before each song plays; unlabelled AI music may still play.").Grow(1)
+				"Skip songs YouTube marks as made with AI. Raagnix checks before each song plays; unlabelled AI music may still play.").Grow(1)
 			on := a.settings.ExcludeAIGenerated
 			if m3.Switch(c, &on, "Exclude AI-generated songs").Changed() {
 				a.setExcludeAIGenerated(on)
@@ -878,34 +669,6 @@ func (a *app) styleTile(c *ui.Context, style m3.Style) bool {
 	return b.Clicked()
 }
 
-func (a *app) accountCard(c *ui.Context) {
-	sc := m3.Of(c).Scheme
-	a.settingsCard(c, "Account", m3.IconPerson, func() {
-		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
-			if current := a.account.session; current != nil {
-				a.avatar(c, current.name(), current.details.Thumbnail, 128, 56)
-				ui.Column(c).Gap(2).Grow(1).MinWidth(0).Children(func() {
-					m3.EmphasizedText(c, m3.TitleMedium, current.name()).SingleLine()
-					if current.details.Email != "" {
-						m3.Text(c, m3.BodyMedium, current.details.Email).SingleLine().TextColor(sc.OnSurfaceVariant)
-					}
-				})
-				if m3.Button(c, m3.ButtonSpec{Label: "Sign out", Icon: m3.IconLogout, Kind: m3.Tonal, Size: m3.Small40, Key: "sign-out"}).Clicked() {
-					a.signOut()
-				}
-				return
-			}
-			settingLabel(c, "Not signed in", "Sign in to see your library. Browsing and playing work without it.").Grow(1)
-			if m3.Button(c, m3.ButtonSpec{Label: "Sign in", Icon: m3.IconLogin, Size: m3.Small40, Key: "sign-in"}).Clicked() {
-				a.openSignIn()
-			}
-		})
-		if s := &a.account.signIn; s.err != "" && !s.open {
-			m3.Text(c, m3.BodyMedium, s.err).TextColor(sc.Error).MaxLines(3)
-		}
-	})
-}
-
 func (a *app) chooseAudioCacheDirectory() {
 	defaultRoot, _ := mygo.App.Path(mygo.PathCache)
 	current := a.cacheDirectoryText
@@ -975,7 +738,7 @@ func (a *app) desktopCard(c *ui.Context) {
 			if runtime.GOOS == "darwin" {
 				a.notchSetting(c)
 				ui.Row(c.Key("keep-running")).Gap(16).AlignItems(ui.Center).Padding(8, 0).Children(func() {
-					settingLabel(c, "Keep running when closed", "Hide the window and keep Echo Music running. Reopen it from the Dock, notch or menu bar.").Grow(1)
+					settingLabel(c, "Keep running when closed", "Hide the window and keep Raagnix running. Reopen it from the Dock, notch or menu bar.").Grow(1)
 					choice := a.closeToBackgroundChoice()
 					on := choice != nil && *choice
 					if m3.Switch(c, &on, "Keep running in background").Changed() {
@@ -983,14 +746,14 @@ func (a *app) desktopCard(c *ui.Context) {
 					}
 				})
 			} else {
-				a.desktopSwitch(c, "Track notifications", "Announce each new track. Clicking one brings Echo Music back.",
+				a.desktopSwitch(c, "Track notifications", "Announce each new track. Clicking one brings Raagnix back.",
 					a.settings.NotifyTrack, func(on bool) {
 						a.settings.NotifyTrack = on
 						if !on {
 							a.notificationArtwork.stop()
 						}
 					})
-				a.desktopSwitch(c, "Menu bar icon", "Keep Echo Music in the menu bar with play, next and quit.",
+				a.desktopSwitch(c, "Menu bar icon", "Keep Raagnix in the menu bar with play, next and quit.",
 					a.settings.ShowTray, func(on bool) {
 						a.settings.ShowTray = on
 						a.syncDesktop()
@@ -1013,7 +776,7 @@ func (a *app) desktopCard(c *ui.Context) {
 						}
 					})
 				}
-				a.desktopSwitch(c, "Close to tray", "Closing the window keeps Echo Music running in the tray instead of quitting.",
+				a.desktopSwitch(c, "Close to tray", "Closing the window keeps Raagnix running in the tray instead of quitting.",
 					a.settings.CloseToTray != nil && *a.settings.CloseToTray, func(on bool) {
 						a.answerClose(on, true)
 					})
@@ -1028,7 +791,7 @@ func (a *app) desktopCard(c *ui.Context) {
 					a.settings.DiscordPresence = on
 					a.syncSystemMedia()
 				})
-			a.desktopSwitch(c, "Open at login", "Start Echo Music when you log in.",
+			a.desktopSwitch(c, "Open at login", "Start Raagnix when you log in.",
 				a.settings.OpenAtLogin, func(on bool) {
 					a.settings.OpenAtLogin = on
 					a.desktop.setOpenAtLogin(on)

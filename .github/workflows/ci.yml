@@ -169,12 +169,12 @@ jobs:
           case "${{ matrix.platform }}" in
             darwin-*)
               dmg="$(find "dist/${{ matrix.platform }}" -maxdepth 1 -name '*.dmg')"
-              cp "$dmg" "artifacts/Echo-Music-${version}-macos-${arch}.dmg"
+              cp "$dmg" "artifacts/Raagnix-Music-${version}-macos-${arch}.dmg"
               ;;
             windows-*)
               installer="$(find "dist/${{ matrix.platform }}" -maxdepth 1 -name '*-setup-*.exe')"
-              cp "$installer" "artifacts/Echo-Music-${version}-windows-${arch}-setup.exe"
-              python3 - "dist/${{ matrix.platform }}" "artifacts/Echo-Music-${version}-windows-${arch}-portable.zip" <<'PY'
+              cp "$installer" "artifacts/Raagnix-Music-${version}-windows-${arch}-setup.exe"
+              python3 - "dist/${{ matrix.platform }}" "artifacts/Raagnix-Music-${version}-windows-${arch}-portable.zip" <<'PY'
           from pathlib import Path
           import sys
           from zipfile import ZIP_DEFLATED, ZipFile
@@ -193,7 +193,7 @@ jobs:
                       or ("-setup-" in relative.name and path.suffix == ".exe")
                   ):
                       continue
-                  archive.write(path, Path("Echo Music") / relative)
+                  archive.write(path, Path("Raagnix") / relative)
           PY
               ;;
             linux-*)

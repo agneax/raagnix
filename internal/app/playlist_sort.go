@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 type playlistSortField uint8

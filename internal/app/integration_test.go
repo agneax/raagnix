@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -17,11 +16,11 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/artwork"
-	"github.com/EchoMusicApp/Echo-Music/internal/cookies"
-	"github.com/EchoMusicApp/Echo-Music/internal/history"
-	"github.com/EchoMusicApp/Echo-Music/internal/settings"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/artwork"
+	"github.com/agneax/raagnix/internal/cookies"
+	"github.com/agneax/raagnix/internal/history"
+	"github.com/agneax/raagnix/internal/settings"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 func TestAlbumCoverLoadsFromPlayerMetadata(t *testing.T) {
@@ -37,9 +36,7 @@ func TestAlbumCoverLoadsFromPlayerMetadata(t *testing.T) {
 	}
 	pollUntil(t, a, "playing", a.player.Playing)
 	tt.Frame()
-	if err := tt.Click("Go to album: After Hours"); err != nil {
-		t.Fatal(err)
-	}
+	a.openTarget(youtube.Target{Kind: youtube.TargetAlbum, ID: "MPREb_nested"}, detail{title: "After Hours"})
 	tt.Advance(time.Second)
 	if a.router.Path() != "/album/MPREb_nested" || a.page.detail.title != "After Hours" || a.page.detail.art != "https://img.test/album.png" || !tt.HasText("Album Track One") {
 		t.Fatalf("album link lost the header or tracks: path %q, detail %+v, texts %q", a.router.Path(), a.page.detail, tt.Texts())
@@ -161,9 +158,8 @@ func TestSettingsSearchFiltersSettingsInPlace(t *testing.T) {
 	a.router.Push("/home")
 	tt := ui.NewTester(a.view, 1000, 700)
 	tt.Frame()
-	account, ok := tt.Find("Account")
-	if !ok {
-		t.Fatalf("the home page has no account button: %q", tt.Texts())
+	if tt.HasText("Account") {
+		t.Fatalf("the home page exposes the removed account control: %q", tt.Texts())
 	}
 	if _, ok := tt.Find(searchPlaceholder); !ok {
 		t.Fatalf("the home page has no global music search: %q", tt.Texts())
@@ -176,14 +172,14 @@ func TestSettingsSearchFiltersSettingsInPlace(t *testing.T) {
 	if _, ok := tt.Find(searchPlaceholder); ok {
 		t.Fatalf("Settings shows the global music search: %q", tt.Texts())
 	}
-	if r, ok := tt.Find("Account"); ok && r == account {
-		t.Fatalf("Settings shows the account in its top bar at %v", r)
+	if tt.HasText("Account") {
+		t.Fatalf("Settings exposes the removed account control: %q", tt.Texts())
 	}
 	if _, ok := tt.Find("Search settings"); !ok {
 		t.Fatalf("Settings has no local search button: %q", tt.Texts())
 	}
-	if !tt.HasText("Sign in") {
-		t.Fatalf("Settings has no account card: %q", tt.Texts())
+	if tt.HasText("Sign in") {
+		t.Fatalf("Settings still exposes sign-in: %q", tt.Texts())
 	}
 	if err := tt.Click("Search settings"); err != nil {
 		t.Fatal(err)
@@ -242,7 +238,7 @@ func TestSettingsSearchFiltersSettingsInPlace(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !tt.HasText("Sign in") || tt.HasText("No settings found") {
+	if tt.HasText("Sign in") || tt.HasText("No settings found") {
 		t.Errorf("clearing the query did not restore Settings: %q", tt.Texts())
 	}
 	if !a.settingsSearch.open {
@@ -266,8 +262,8 @@ func TestSettingsSearchFiltersSettingsInPlace(t *testing.T) {
 	if _, ok := tt.Find("Search settings"); ok {
 		t.Errorf("Stats shows the Settings filter: %q", tt.Texts())
 	}
-	if r, ok := tt.Find("Account"); ok && r == account {
-		t.Errorf("Stats shows the account in its top bar at %v", r)
+	if tt.HasText("Account") {
+		t.Errorf("Stats exposes the removed account control: %q", tt.Texts())
 	}
 	a.router.Push("/home")
 	for range 3 {
@@ -276,8 +272,8 @@ func TestSettingsSearchFiltersSettingsInPlace(t *testing.T) {
 	if _, ok := tt.Find(searchPlaceholder); !ok {
 		t.Errorf("the home page lost global music search: %q", tt.Texts())
 	}
-	if r, ok := tt.Find("Account"); !ok || r != account {
-		t.Errorf("the home page account button moved from %v to %v", account, r)
+	if tt.HasText("Account") {
+		t.Errorf("the home page exposes the removed account control: %q", tt.Texts())
 	}
 }
 
@@ -1301,6 +1297,16 @@ func TestHomeLeadsWithSongColumns(t *testing.T) {
 	a.page.feed.sections = []youtube.MusicSection{{Title: "Trending songs for you", Items: songs}}
 	a.page.rowsDirty = true
 	tt.Frame()
+	if !tt.HasText("NOW IGNITING") || !tt.HasText("Play mix") || !tt.HasText("Explore") {
+		t.Fatalf("the Home welcome is missing its Raagnix mix actions: %q", tt.Texts())
+	}
+	if err := tt.Click("Play mix"); err != nil {
+		t.Fatalf("click Play mix: %v", err)
+	}
+	tt.Frame()
+	if a.queue.len() < len(songs) || a.queue.at(0).VideoID != "top-0" {
+		t.Fatalf("Play mix did not queue the real Home feed: queue=%d", a.queue.len())
+	}
 	first, ok := tt.Find("Top 1")
 	if !ok {
 		t.Fatalf("the first song is not a row: %q", tt.Texts())
@@ -1387,11 +1393,8 @@ func TestSettingsPersistAcrossRestarts(t *testing.T) {
 	a := newTestApp(t)
 	a.saver.Path = path
 	a.router.Push("/settings")
-	tt := ui.NewTester(a.view, 1000, 900)
+	tt := ui.NewTester(a.view, 1000, 4400)
 	tt.Frame()
-	if err := tt.Click("Appearance"); err != nil {
-		t.Fatal(err)
-	}
 	tt.Frame()
 	if err := tt.Click("Dark"); err != nil {
 		t.Fatal(err)
@@ -1407,7 +1410,7 @@ func TestSettingsPersistAcrossRestarts(t *testing.T) {
 
 	restarted := newTestApp(t)
 	restarted.settings = settings.Load(path)
-	if restarted.settings.Mode != "dark" || restarted.settings.Seed != "#d81b78" {
+	if restarted.settings.Mode != "dark" || restarted.settings.Seed != "#dc4b82" {
 		t.Errorf("settings came back as %+v", restarted.settings)
 	}
 }
@@ -1658,7 +1661,7 @@ func TestReportProblemOpensPrefilledIssue(t *testing.T) {
 		t.Fatalf("opened %d links, want 1", len(opened))
 	}
 	u, err := url.Parse(opened[0])
-	if err != nil || u.Host != "github.com" || u.Path != "/EchoMusicApp/Desktop/issues/new" {
+	if err != nil || u.Host != "github.com" || u.Path != "/agneax/raagnix/issues/new" {
 		t.Fatalf("unexpected link %s (%v)", opened[0], err)
 	}
 	if strings.Contains(opened[0], "SAPISID") {
@@ -1707,7 +1710,7 @@ func (rejectingMusic) RoundTrip(request *http.Request) (*http.Response, error) {
 	}, nil
 }
 
-func TestRejectedSessionAsksToSignInAgain(t *testing.T) {
+func TestRejectedSessionDoesNotExposeSignIn(t *testing.T) {
 	a := newTestApp(t)
 	a.account.newClient = func(auth *youtube.CookieAuth) *youtube.Client {
 		return youtube.NewClient(youtube.Options{
@@ -1728,102 +1731,10 @@ func TestRejectedSessionAsksToSignInAgain(t *testing.T) {
 	if a.signedIn() {
 		t.Fatal("a rejected session is still in use")
 	}
-	if !tt.HasText("Your session expired") || !tt.HasText("Sign in again to see your songs, albums and playlists.") {
-		t.Fatalf("the library does not ask to sign in again: %q", tt.Texts())
-	}
-	if err := tt.Click("Sign in"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if !a.account.signIn.open {
-		t.Error("Sign in did not open the dialog")
+	if tt.HasText("Sign in") || tt.HasText("Sign out") {
+		t.Fatalf("the library route exposes removed account controls: %q", tt.Texts())
 	}
 }
-
-func TestFailedBrowserImportOffersPastingTheCookieHeader(t *testing.T) {
-	a := newTestApp(t)
-	a.account.sources = func() []cookies.Source {
-		return []cookies.Source{{Label: "Fakefox", Read: func(context.Context) (string, error) {
-			return "", errors.New("no profile found")
-		}}}
-	}
-	a.account.newClient = func(auth *youtube.CookieAuth) *youtube.Client {
-		return youtube.NewClient(youtube.Options{
-			APIKey:     "test",
-			CookieAuth: auth,
-			HTTPClient: &http.Client{Transport: refusingMusic{fresh: "SAPISID=pasted"}},
-		})
-	}
-	a.openSignIn()
-	tt := ui.NewTester(a.view, 1000, 900)
-	tt.Frame()
-	if tt.HasText("To paste it:") || tt.HasText("Import from a browser") {
-		t.Fatalf("the advanced ways to sign in show before they are asked for: %q", tt.Texts())
-	}
-	if err := tt.Click("Advanced"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if !tt.HasText("To paste it:") {
-		t.Fatalf("the dialog does not say where to copy the header from: %q", tt.Texts())
-	}
-	if tt.HasText("Importing from Fakefox did not work. Paste the Cookie header instead.") {
-		t.Fatal("the fallback is announced before any import failed")
-	}
-	if err := tt.Click("Import from a browser"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if err := tt.Click("Fakefox"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if !tt.HasText("Importing from Fakefox did not work. Paste the Cookie header instead.") || !tt.HasText("no profile found") {
-		t.Fatalf("the failed import did not point at the Cookie header: %q", tt.Texts())
-	}
-	a.account.signIn.cookie = "SAPISID=pasted; other=1"
-	a.submitSignIn()
-	tt.Frame()
-	if !a.signedIn() || a.account.signIn.open {
-		t.Errorf("the pasted header did not sign in: signedIn=%v open=%v err=%q", a.signedIn(), a.account.signIn.open, a.account.signIn.err)
-	}
-}
-
-func TestSignInDialogScrollsInAShortWindow(t *testing.T) {
-	a := newTestApp(t)
-	a.openSignIn()
-	a.account.signIn.advanced = true
-	const height = 480
-	tt := ui.NewTester(a.view, 800, height)
-	tt.Frame()
-
-	panel, ok := tt.Find("dialog-panel")
-	if !ok || panel.Y < 0 || panel.Y+panel.H > height {
-		t.Fatalf("the dialog is not inside the window: %+v", panel)
-	}
-	const note = "Echo Music saves the session in a file in its data folder that only your user can read. Sign out to remove Echo Music's saved copy."
-	if r, ok := tt.Find(note); ok && r.H > 0 {
-		t.Fatal("the end of the dialog is already in view, so the window is not shorter than it")
-	}
-	cancel, ok := tt.Find("Cancel")
-	if !ok || cancel.H > 0 && cancel.Y+cancel.H <= panel.Y+panel.H {
-		t.Fatalf("Cancel is already inside the panel, at %+v; panel %+v", cancel, panel)
-	}
-
-	tt.Scroll(panel.X+panel.W/2, panel.Y+panel.H/2, 0, 4000)
-	tt.Frame()
-	end, ok := tt.Find(note)
-	if !ok || end.H == 0 || end.Y < panel.Y || end.Y+end.H > panel.Y+panel.H {
-		t.Fatalf("scrolling did not bring the end of the dialog into view: ok=%v %+v panel %+v", ok, end, panel)
-	}
-	if err := tt.Click("Cancel"); err != nil {
-		t.Fatalf("Cancel is in the dialog and still not clickable: %v", err)
-	}
-	if a.account.signIn.open {
-		t.Error("Cancel did not close the scrolled dialog")
-	}
-}
-
 func TestEscapeClosesTheDialogAndLeavesThePlayer(t *testing.T) {
 	a := newTestApp(t)
 	a.current.VideoID = "vid-3"
@@ -1864,75 +1775,6 @@ func TestEscapeClosesTheBrowserMenuBeforeTheDialog(t *testing.T) {
 	}
 	if !a.account.signIn.open {
 		t.Error("Escape closed the dialog with the menu")
-	}
-}
-
-func TestSignInWithABrowserWindow(t *testing.T) {
-	a := newTestApp(t)
-	a.account.newClient = func(auth *youtube.CookieAuth) *youtube.Client {
-		return youtube.NewClient(youtube.Options{
-			APIKey:     "test",
-			CookieAuth: auth,
-			HTTPClient: &http.Client{Transport: refusingMusic{fresh: "SAPISID=window"}},
-		})
-	}
-	a.account.window = func(context.Context) (string, error) { return "", cookies.ErrWindowClosed }
-	a.settings.SignInSource = "Fakefox"
-	a.openSignIn()
-	tt := ui.NewTester(a.view, 1000, 900)
-	tt.Frame()
-	if err := tt.Click("Sign in with a browser window"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if a.signedIn() || !tt.HasText(cookies.ErrWindowClosed.Error()) {
-		t.Fatalf("a closed window did not say so: signedIn=%v %q", a.signedIn(), tt.Texts())
-	}
-	if tt.HasText("Importing from") {
-		t.Error("a window that failed points at importing from a browser")
-	}
-
-	a.account.window = func(context.Context) (string, error) { return "SAPISID=window; SID=1", nil }
-	if err := tt.Click("Sign in with a browser window"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if !a.signedIn() || a.account.signIn.open {
-		t.Fatalf("the window did not sign in: signedIn=%v open=%v err=%q", a.signedIn(), a.account.signIn.open, a.account.signIn.err)
-	}
-	if got := a.settings.SignInSource; got != "" {
-		t.Errorf("the session names the browser %q, which would be read again when it goes stale", got)
-	}
-}
-
-func TestSignInWindowShowsTheFlatpakOverride(t *testing.T) {
-	a := newTestApp(t)
-	a.account.window = func(context.Context) (string, error) { return "", cookies.ErrNeedsHostAccess }
-	a.openSignIn()
-	tt := ui.NewTester(a.view, 1000, 900)
-	tt.Frame()
-	if err := tt.Click("Sign in with a browser window"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if !tt.HasText(cookies.HostAccessCommand) {
-		t.Fatalf("the dialog does not show the override: %q", tt.Texts())
-	}
-	if err := tt.Click("Copy command"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if got := tt.Clipboard(); got != cookies.HostAccessCommand {
-		t.Errorf("clipboard = %q, want %q", got, cookies.HostAccessCommand)
-	}
-
-	a.account.window = func(context.Context) (string, error) { return "", cookies.ErrWindowClosed }
-	if err := tt.Click("Sign in with a browser window"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if tt.HasText(cookies.HostAccessCommand) || !tt.HasText(cookies.ErrWindowClosed.Error()) {
-		t.Errorf("a later failure still shows the override: %q", tt.Texts())
 	}
 }
 

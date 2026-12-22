@@ -1,4 +1,4 @@
-module github.com/EchoMusicApp/Echo-Music
+module github.com/agneax/raagnix
 
 go 1.27.3
 

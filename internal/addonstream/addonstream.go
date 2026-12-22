@@ -116,7 +116,7 @@ func New(dir string, client *http.Client) (*Proxy, error) {
 		}}
 	}
 	removeStale(dir)
-	root, err := os.MkdirTemp(dir, "echo-addon-")
+	root, err := os.MkdirTemp(dir, "raagnix-addon-")
 	if err != nil {
 		return nil, err
 	}
@@ -305,7 +305,7 @@ func (p *Proxy) serve(w http.ResponseWriter, r *http.Request) {
 // crash. A folder in use by another running copy is touched as it downloads,
 // so only folders untouched for a day go.
 func removeStale(dir string) {
-	matches, _ := filepath.Glob(filepath.Join(dir, "echo-addon-*"))
+	matches, _ := filepath.Glob(filepath.Join(dir, "raagnix-addon-*"))
 	for _, m := range matches {
 		if info, err := os.Stat(m); err == nil && info.IsDir() && time.Since(info.ModTime()) > 24*time.Hour {
 			_ = os.RemoveAll(m)

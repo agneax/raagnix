@@ -114,7 +114,7 @@ func (t *Theme) UI(base *ui.Theme) *ui.Theme {
 	u.InverseText = s.InverseOnSurface
 	u.Scrollbar = s.Primary.Alpha(0.72)
 	u.ScrollbarWidth = 4
-	u.Radius = Medium
+	u.Radius = LargeIncreased
 	u.Spacing = 4
 	u.FontSize = 14
 	u.Font = t.Font

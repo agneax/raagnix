@@ -10,9 +10,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/keymap"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/keymap"
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 const playerArt = 160
@@ -60,7 +60,6 @@ type nowPlayingState struct {
 	speedMenu            string
 	speedChoices         bool
 	devicesMenu          bool
-	barDevicesMenu       bool
 }
 
 type relatedState struct {
@@ -489,48 +488,6 @@ func (a *app) renderDeviceMenu(c *ui.Context, anchor ui.Element, open *bool, key
 							a.disconnectLANController()
 						}
 						_ = setAudioOutputDevice(d.ID)
-						*open = false
-					}
-				}
-			}
-			if a.lanSyncEnabled() && len(a.lanPeers) > 0 {
-				ui.Row(c).Padding(8, 14, 4, 14).Children(func() {
-					m3.Text(c, m3.LabelSmall, "ECHO CONNECT").TextColor(sc.Primary).FontFeatures("case")
-				})
-				for _, peer := range a.lanPeers {
-					p := peer
-					isLive := a.lanActivePeerID == p.ID
-					isPaired := a.settings.PairedPeerID == p.ID
-					row := ui.ButtonBase(c.Key(key + "-lan-" + p.ID))
-					row.Height(40).PaddingX(12).Gap(10).AlignItems(ui.Center).Radius(m3.Medium).Cursor(ui.CursorPointer).
-						Label(p.Name).Role(ui.RoleMenuItem).
-						Background(m3.StateFill(ui.Transparent, sc.OnSurface, row.Hovered(), row.Pressed(), row.FocusVisible()))
-					row.Children(func() {
-						peerIcon := m3.IconEchoConnect
-						iconColor := sc.OnSurfaceVariant
-						textColor := sc.OnSurface
-						if isLive {
-							iconColor = sc.Primary
-							textColor = sc.Primary
-						}
-						ui.Icon(c, peerIcon).FontSize(16).TextColor(iconColor).Shrink(0)
-						m3.LabelMedium.Style(ui.Text(c, p.Name), false).Grow(1).SingleLine().TextColor(textColor)
-						if !isPaired {
-							m3.Text(c, m3.LabelSmall, "Pair in Settings").TextColor(sc.OnSurfaceVariant)
-						} else if isLive {
-							ui.Icon(c, m3.IconCheck).FontSize(16).TextColor(sc.Primary).Shrink(0)
-						}
-					})
-					if row.Clicked() {
-						if !isPaired {
-							a.startDesktopPairing(p)
-						} else if !isLive {
-							if a.current.VideoID != "" {
-								a.sendHandoffToPeer(p)
-							} else {
-								a.attachLANController(p)
-							}
-						}
 						*open = false
 					}
 				}

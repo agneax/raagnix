@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/fsutil"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/fsutil"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 const MaxEpisodes = 100

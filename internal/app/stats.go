@@ -7,9 +7,9 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/chart"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/history"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/history"
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 func (a *app) recordHistory(item youtube.MusicItem) {
@@ -109,7 +109,7 @@ func (a *app) statsPage(c *ui.Context) {
 					}
 				})
 				if summary.Plays == 0 && a.historyLoaded {
-					a.message(c, m3.IconTrending, "No plays yet", "Songs you listen to in Echo Music are counted here, for the last "+strconv.Itoa(a.statsRangeDays)+" days.", "", nil)
+					a.message(c, m3.IconTrending, "No plays yet", "Songs you listen to in Raagnix are counted here, for the last "+strconv.Itoa(a.statsRangeDays)+" days.", "", nil)
 					return
 				}
 				a.statsTotals(c, summary)

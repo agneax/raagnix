@@ -1,8 +1,8 @@
 package main
 
 import (
-	"github.com/EchoMusicApp/Echo-Music/internal/app"
-	_ "github.com/EchoMusicApp/Echo-Music/internal/fonts"
+	"github.com/agneax/raagnix/internal/app"
+	_ "github.com/agneax/raagnix/internal/fonts"
 )
 
 func main() {

@@ -222,10 +222,10 @@ func NewScheme(p Palettes, dark bool) Scheme {
 	}
 	s := Scheme{Dark: dark}
 
-	s.Primary = p.Primary.Tone(pick(40, 80))
-	s.OnPrimary = p.Primary.Tone(pick(100, 20))
-	s.PrimaryContainer = p.Primary.Tone(pick(90, 30))
-	s.OnPrimaryContainer = p.Primary.Tone(pick(10, 90))
+	s.Primary = p.Primary.Tone(pick(40, 58))
+	s.OnPrimary = p.Neutral.Tone(pick(100, 98))
+	s.PrimaryContainer = p.Primary.Tone(pick(90, 25))
+	s.OnPrimaryContainer = p.Primary.Tone(pick(10, 96))
 
 	s.Secondary = p.Secondary.Tone(pick(40, 80))
 	s.OnSecondary = p.Secondary.Tone(pick(100, 20))
@@ -260,6 +260,19 @@ func NewScheme(p Palettes, dark bool) Scheme {
 	s.InversePrimary = p.Primary.Tone(pick(80, 40))
 	s.Scrim = ui.RGB(0, 0, 0)
 	s.Shadow = ui.RGB(0, 0, 0)
+	if dark {
+		// Raagnix keeps dark surfaces close to black with a warm undertone,
+		// matching the ember palette without tinting album artwork.
+		s.Surface = ui.Hex("#0c0907")
+		s.SurfaceContainerLowest = ui.Hex("#100c09")
+		s.SurfaceContainerLow = ui.Hex("#17110e")
+		s.SurfaceContainer = ui.Hex("#1b1410")
+		s.SurfaceContainerHigh = ui.Hex("#211914")
+		s.SurfaceContainerHighest = ui.Hex("#2a201a")
+		s.OnSurface = ui.Hex("#f8f0e8")
+		s.OnSurfaceVariant = ui.Hex("#a89c92")
+		s.OutlineVariant = ui.Hex("#49382e")
+	}
 	return s
 }
 

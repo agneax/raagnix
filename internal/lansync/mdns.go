@@ -14,7 +14,7 @@ import (
 
 const (
 	mdnsAddr      = "224.0.0.251:5353"
-	ServiceType   = "_echomusic._tcp.local."
+	ServiceType   = "_raagnix._tcp.local."
 	dnsClassIN    = 1
 	dnsTypeA      = 1
 	dnsTypePTR    = 12
@@ -223,7 +223,7 @@ func (m *mdnsService) instanceName() string {
 	if len(clean) > 12 {
 		clean = clean[:12]
 	}
-	return fmt.Sprintf("EchoMusic-%s.%s", clean, ServiceType)
+	return fmt.Sprintf("Raagnix-%s.%s", clean, ServiceType)
 }
 
 func (m *mdnsService) hostName() string {
@@ -231,7 +231,7 @@ func (m *mdnsService) hostName() string {
 	if len(clean) > 12 {
 		clean = clean[:12]
 	}
-	return fmt.Sprintf("echomusic-%s.local.", clean)
+	return fmt.Sprintf("raagnix-%s.local.", clean)
 }
 
 func (m *mdnsService) writeMulticast(conn *net.UDPConn, ifaceIP net.IP, dst *net.UDPAddr, pkt []byte) {

@@ -5,8 +5,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/lyrics"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
+	"github.com/agneax/raagnix/internal/lyrics"
+	"github.com/agneax/raagnix/internal/m3"
 )
 
 type fullScreenState struct {
@@ -87,7 +87,7 @@ func (a *app) fullScreenView(c *ui.Context) {
 	}
 
 	root := ui.Column(c.Key("fullscreen-player")).Absolute().Fill().
-		Background(ui.RGB(10, 10, 14)).Label("Full screen player")
+		Background(ui.Hex("#0c0907")).Label("Full screen player")
 	root.Draw(func(p *ui.Painter, r ui.Rect) {
 		if r.W <= 0 || r.H <= 0 {
 			return
@@ -240,6 +240,63 @@ func (a *app) fullScreenView(c *ui.Context) {
 }
 
 func (a *app) fullScreenLyrics(c *ui.Context) {
+	w, _ := c.Size()
+	white := ui.RGB(255, 255, 255)
+	if w < 920 {
+		ui.Column(c.Key("fs-lyrics-compact")).Grow(1).FillWidth().Padding(0, 24, 20).Children(func() {
+			m3.EmphasizedText(c, m3.TitleLarge, a.current.Title).MaxLines(1).TextColor(white)
+			m3.Text(c, m3.BodyMedium, shownArtist(a.current)).SingleLine().TextColor(white.Alpha(0.72))
+			a.fullScreenLyricsContent(c)
+			a.fullScreenLyricControls(c)
+		})
+		return
+	}
+	size := min(w*0.37, float32(420))
+	artHeight := size
+	if a.current.IsWide() {
+		artHeight = size * 9 / 16
+	}
+	ui.Row(c.Key("fs-lyrics-layout")).Grow(1).FillWidth().Padding(0, 36, 28).Gap(36).AlignItems(ui.Center).Children(func() {
+		box := ui.Box(c.Key("fs-lyrics-art")).Width(size).Height(artHeight).Radius(28).Clip().Cursor(ui.CursorPointer)
+		px, py, hovered := box.PointerPosition()
+		bounds := box.Bounds()
+		rx, ry := float32(0), float32(0)
+		if hovered && bounds.W > 0 && bounds.H > 0 {
+			rx = (0.5 - py/bounds.H) * 12
+			ry = (px/bounds.W - 0.5) * 12
+		}
+		box.Perspective(900).TransformOrigin(0.5, 0.5).
+			RotateX(m3.Animate(box, "lyrics-art-rx", rx, m3.SpatialFast)).
+			RotateY(m3.Animate(box, "lyrics-art-ry", ry, m3.SpatialFast))
+		m3.Elevation(c, box, 4)
+		box.Children(func() {
+			if a.current.IsWide() {
+				a.playerArtworkRect(&a.fullScreen.cover, c, a.current.Thumbnail, 1024, size, artHeight, 28)
+			} else {
+				a.playerArtwork(&a.fullScreen.cover, c, a.current.Thumbnail, 1024, size, 28)
+			}
+		})
+		ui.Column(c.Key("fs-lyrics-copy")).Grow(1).FillHeight().MinWidth(0).Children(func() {
+			m3.EmphasizedText(c, m3.HeadlineMedium, a.current.Title).MaxLines(2).TextColor(white).
+				Label("Current track")
+			m3.Text(c, m3.BodyLarge, shownArtist(a.current)).SingleLine().TextColor(white.Alpha(0.72))
+			a.fullScreenLyricsContent(c)
+			a.fullScreenLyricControls(c)
+		})
+	})
+}
+
+func (a *app) fullScreenLyricControls(c *ui.Context) {
+	ui.Column(c.Key("fs-lyric-controls")).FillWidth().Gap(8).Padding(8, 0, 8).Children(func() {
+		a.scrubber(c)
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+			a.transport(c, 48, 2)
+			a.speedButton(c, "fs-speed")
+		})
+	})
+}
+
+func (a *app) fullScreenLyricsContent(c *ui.Context) {
 	l := &a.nowPlaying.lyrics
 	fs := &a.fullScreen
 	white := ui.RGB(255, 255, 255)

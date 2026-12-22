@@ -6,7 +6,7 @@ go_library(
         "keymap.go",
         "keys.go",
     ],
-    importpath = "github.com/EchoMusicApp/Echo-Music/internal/keymap",
+    importpath = "github.com/agneax/raagnix/internal/keymap",
     visibility = ["//:__subpackages__"],
     deps = ["@com_github_egoist_mygo//ui"],
 )

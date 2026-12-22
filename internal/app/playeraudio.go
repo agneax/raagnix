@@ -8,9 +8,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/extensions"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/settings"
+	"github.com/agneax/raagnix/internal/extensions"
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/settings"
 )
 
 // applyAudioSettings hands the streaming quality to the resolver and the

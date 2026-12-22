@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/audio"
-	"github.com/EchoMusicApp/Echo-Music/internal/lansync"
-	"github.com/EchoMusicApp/Echo-Music/internal/lru"
-	"github.com/EchoMusicApp/Echo-Music/internal/playstate"
-	"github.com/EchoMusicApp/Echo-Music/internal/settings"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/audio"
+	"github.com/agneax/raagnix/internal/lansync"
+	"github.com/agneax/raagnix/internal/lru"
+	"github.com/agneax/raagnix/internal/playstate"
+	"github.com/agneax/raagnix/internal/settings"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 type playback struct {

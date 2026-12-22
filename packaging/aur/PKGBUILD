@@ -1,10 +1,10 @@
-# Maintainer: EchoMusicApp <https://github.com/EchoMusicApp/Desktop>
-pkgname=echo-music
+# Maintainer: agneax <https://github.com/agneax/raagnix>
+pkgname=raagnix
 pkgver=1.1.1
 pkgrel=1
 pkgdesc="Native desktop client for YouTube Music built in Go"
 arch=('x86_64' 'aarch64')
-url="https://github.com/EchoMusicApp/Desktop"
+url="https://github.com/agneax/raagnix"
 license=('MIT')
 depends=('alsa-lib' 'gtk3' 'libayatana-appindicator' 'ffmpeg' 'yt-dlp')
 makedepends=('go')
@@ -18,13 +18,13 @@ build() {
   export CGO_CXXFLAGS="${CXXFLAGS}"
   export CGO_LDFLAGS="${LDFLAGS}"
   export GOFLAGS="-buildmode=pie -trimpath -mod=readonly -modcacherw"
-  go build -ldflags="-s -w -X main.version=${pkgver}" -o echo-music .
+  go build -ldflags="-s -w -X main.version=${pkgver}" -o raagnix .
 }
 
 package() {
   cd "${srcdir}/Desktop-${pkgver}"
-  install -Dm755 echo-music "${pkgdir}/usr/bin/echo-music"
+  install -Dm755 raagnix "${pkgdir}/usr/bin/raagnix"
   if [[ -f resources/icon.png ]]; then
-    install -Dm644 resources/icon.png "${pkgdir}/usr/share/pixmaps/echo-music.png"
+    install -Dm644 resources/icon.png "${pkgdir}/usr/share/pixmaps/raagnix.png"
   fi
 }

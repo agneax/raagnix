@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/proc"
+	"github.com/agneax/raagnix/internal/proc"
 )
 
-const issuesURL = "https://github.com/EchoMusicApp/Desktop/issues/new"
+const issuesURL = "https://github.com/agneax/raagnix/issues/new"
 
 const versionTimeout = 25 * time.Second
 

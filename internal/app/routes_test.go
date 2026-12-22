@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 func TestRouteTableIsComplete(t *testing.T) {

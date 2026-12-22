@@ -18,9 +18,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/lastfm"
-	"github.com/EchoMusicApp/Echo-Music/internal/secretfile"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/lastfm"
+	"github.com/agneax/raagnix/internal/secretfile"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 type fakeScrobbler struct {
@@ -456,81 +456,15 @@ func TestARequestLastFmRejectsForGoodIsDroppedNotRetried(t *testing.T) {
 	}
 }
 
-func TestConnectingPausingAndDisconnectingInSettings(t *testing.T) {
-	a, f, _ := scrobbleApp(t)
-	a.settings.LastFMUser, a.scrobble.session = "", ""
-	f.approvals = 2
-	var opened []string
-	a.openURL = func(link string) error { opened = append(opened, link); return nil }
+func TestLastFMSetupIsNotExposedInSettings(t *testing.T) {
+	a := newTestApp(t)
 	a.router.Push("/settings")
 	tt := ui.NewTester(a.view, 1000, 4400)
 	tt.Frame()
-	if len(f.calls) != 0 {
-		t.Fatalf("Last.fm was called before the user asked: %v", f.calls)
-	}
-
-	if !tt.HasText("Last.fm") || !tt.HasText("Connect Last.fm") {
-		t.Fatalf("settings should show Last.fm: %q", tt.Texts())
-	}
-
-	if err := tt.Click("Connect Last.fm"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if want := "https://www.last.fm/api/auth/?api_key=key&token=TOKEN"; len(opened) != 1 || opened[0] != want {
-		t.Fatalf("opened %v, want %s", opened, want)
-	}
-	if a.settings.LastFMUser != "neo" || a.scrobble.session != "SESSION-KEY" || a.scrobbling() == false {
-		t.Fatalf("user %q, session %q: connecting enables scrobbling at once", a.settings.LastFMUser, a.scrobble.session)
-	}
-	if !tt.HasText("Connected as neo") {
-		t.Fatalf("connected user not shown in settings: %q", tt.Texts())
-	}
-	if n := len(f.called("auth.getSession")); n != 3 {
-		t.Errorf("%d getSession calls, want 3: two before the approval, one after", n)
-	}
-	if key, err := a.scrobble.store.Load(context.Background()); err != nil || key != "SESSION-KEY" {
-		t.Errorf("saved session = %q, %v", key, err)
-	}
-	a.saver.Wait()
-	if data := readFile(t, a.saver.Path); strings.Contains(data, "SESSION-KEY") || !strings.Contains(data, `"lastfmUser": "neo"`) {
-		t.Errorf("settings file holds %s: the account's name belongs there, the key does not", data)
-	}
-
-	if err := tt.Click("Scrobble to Last.fm"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if !a.settings.LastFMPaused || a.scrobbling() {
-		t.Error("pausing did not pause scrobbling")
-	}
-	if a.settings.LastFMUser != "neo" || a.scrobble.session == "" {
-		t.Error("pausing disconnected")
-	}
-	if err := tt.Click("Scrobble to Last.fm"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if a.settings.LastFMPaused || !a.scrobbling() {
-		t.Error("resuming did not resume scrobbling")
-	}
-
-	a.scrobble.outbox.Add(lastfm.Scrobble{Track: lastfm.Track{Artist: "A", Title: "T"}, Started: time.Now()})
-	if err := tt.Click("Disconnect"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if a.settings.LastFMUser != "" || a.scrobble.session != "" || a.scrobble.outbox.Len() != 0 {
-		t.Errorf("after disconnecting: user %q, session %q, pending %d", a.settings.LastFMUser, a.scrobble.session, a.scrobble.outbox.Len())
-	}
-	if _, err := a.scrobble.store.Load(context.Background()); !errors.Is(err, secretfile.ErrNotSaved) {
-		t.Errorf("the session key is still saved: %v", err)
-	}
-	before := f.total()
-	a.beginListen(song("a"), false)
-	listenTo(a, 3*time.Minute)
-	if f.total() != before {
-		t.Error("a play was sent after disconnecting")
+	for _, label := range []string{"Last.fm", "Connect Last.fm", "API key", "MCP", "Extensions"} {
+		if tt.HasText(label) {
+			t.Errorf("settings exposes hidden integration %q", label)
+		}
 	}
 }
 
@@ -570,13 +504,6 @@ func TestCustomLastFMCredentialsValidateSaveReloadAndClear(t *testing.T) {
 	a.openScrobbler(lastFMSession(dir), filepath.Join(dir, "pending.json"))
 	a.openScrobbleCreds(credsFile)
 
-	a.router.Push("/settings")
-	tt := ui.NewTester(a.view, 1000, 1400)
-	tt.Frame()
-	if !tt.HasText("Last.fm API credentials") || !tt.HasText("Get API key") {
-		t.Fatalf("settings missing custom Last.fm API credentials form: %q", tt.Texts())
-	}
-
 	a.scrobble.apiKeyInput, a.scrobble.apiSecretInput = "", "secret123"
 	a.saveLastFMCredentials()
 	if a.scrobble.credErr == "" || a.scrobble.client.Configured() {
@@ -600,10 +527,6 @@ func TestCustomLastFMCredentialsValidateSaveReloadAndClear(t *testing.T) {
 	if a.scrobble.apiKeyInput != "" || a.scrobble.apiSecretInput != "" {
 		t.Fatal("input buffers were not cleared after save")
 	}
-	tt.Frame()
-	if !tt.HasText("Connect Last.fm") || !tt.HasText("Change API key") {
-		t.Fatalf("configured state not shown after saving keys: %q", tt.Texts())
-	}
 	a.saver.Wait()
 	if data, err := os.ReadFile(a.saver.Path); err == nil && (strings.Contains(string(data), "CustomKey123") || strings.Contains(string(data), "Secret456")) {
 		t.Fatalf("settings.json leaked custom Last.fm credentials: %s", data)
@@ -626,12 +549,12 @@ func TestCustomLastFMCredentialsValidateSaveReloadAndClear(t *testing.T) {
 	}
 }
 
-func TestEchoLastFMEnvVarsConfigureClient(t *testing.T) {
-	t.Setenv("ECHO_LASTFM_API_KEY", "EchoKey99")
-	t.Setenv("ECHO_LASTFM_SECRET", "EchoSecret99")
+func TestRaagnixLastFMEnvVarsConfigureClient(t *testing.T) {
+	t.Setenv("RAAGNIX_LASTFM_API_KEY", "RaagnixKey99")
+	t.Setenv("RAAGNIX_LASTFM_SECRET", "RaagnixSecret99")
 	c := lastFMClient()
-	if !c.Configured() || c.Key != "EchoKey99" || c.Secret != "EchoSecret99" {
-		t.Fatalf("lastFMClient() = %+v, want EchoKey99/EchoSecret99", c)
+	if !c.Configured() || c.Key != "RaagnixKey99" || c.Secret != "RaagnixSecret99" {
+		t.Fatalf("lastFMClient() = %+v, want RaagnixKey99/RaagnixSecret99", c)
 	}
 }
 

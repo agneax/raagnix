@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/proc"
+	"github.com/agneax/raagnix/internal/proc"
 )
 
 // TrackDTO is the wire representation of a queued song or podcast episode shared between Android and Desktop.
@@ -64,7 +64,7 @@ type PeerState struct {
 	UpdatedAt  int64        `json:"updatedAt"`
 }
 
-// ControlCommand is sent to POST /v1/control for Echo Connect remote control.
+// ControlCommand is sent to POST /v1/control for Raagnix Connect remote control.
 type ControlCommand struct {
 	Action           string    `json:"action"` // play, pause, toggle, next, previous, seek, volume, play_index, queue_add, shuffle, repeat
 	PositionMs       int64     `json:"positionMs,omitempty"`
@@ -342,7 +342,7 @@ func findADBPath() string {
 }
 
 // adbBridgeLoop sets up adb reverse/forward tunnels when an Android device is attached over USB,
-// allowing Echo Connect to work seamlessly even on Wi-Fi networks with AP/client isolation.
+// allowing Raagnix Connect to work seamlessly even on Wi-Fi networks with AP/client isolation.
 func (m *Manager) adbBridgeLoop(ctx context.Context, desktopPort int) {
 	adbPath := findADBPath()
 	if adbPath == "" {
@@ -729,7 +729,7 @@ func randomHexID() string {
 func defaultDeviceName() string {
 	h, err := os.Hostname()
 	if err != nil || h == "" {
-		return "Echo Desktop"
+		return "Raagnix Desktop"
 	}
 	h = strings.TrimSuffix(h, ".local")
 	return h

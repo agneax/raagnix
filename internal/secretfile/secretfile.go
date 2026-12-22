@@ -15,7 +15,7 @@ import (
 
 	"github.com/egoist/mygo"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/fsutil"
+	"github.com/agneax/raagnix/internal/fsutil"
 )
 
 var ErrNotSaved = errors.New("nothing saved")
@@ -38,7 +38,7 @@ type File struct {
 	Name     string
 }
 
-var sealed = []byte("echomusic-sealed-v1\n")
+var sealed = []byte("raagnix-sealed-v1\n")
 
 func (f *File) Load(context.Context) (string, error) {
 	mu.Lock()

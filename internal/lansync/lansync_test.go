@@ -56,8 +56,8 @@ func (f *fakeHandler) ApplySyncBundle(b SyncBundle) SyncBundle { return b }
 func TestMDNSPacketRoundtrip(t *testing.T) {
 	pkt := buildServiceResponse(
 		ServiceType,
-		"EchoMusic-abc123._echomusic._tcp.local.",
-		"echomusic-abc123.local.",
+		"Raagnix-abc123._raagnix._tcp.local.",
+		"raagnix-abc123.local.",
 		42420,
 		net.IPv4(192, 168, 1, 55),
 		map[string]string{
@@ -162,8 +162,8 @@ func TestSelectLocalIPv4SkipsVirtualAdapters(t *testing.T) {
 func TestMDNSPrefersPacketSourceIPOverWrongTXTIP(t *testing.T) {
 	pkt := buildServiceResponse(
 		ServiceType,
-		"EchoMusic-s25._echomusic._tcp.local.",
-		"echomusic-s25.local.",
+		"Raagnix-s25._raagnix._tcp.local.",
+		"raagnix-s25.local.",
 		45870,
 		net.IPv4(10, 8, 0, 2),
 		map[string]string{
@@ -229,16 +229,16 @@ func TestMDNSPacketSourceDoesNotOverwriteOtherCachedPeers(t *testing.T) {
 	svc := newMDNSService("vivobook-1", "Vivobook", "desktop", 45871, nil)
 	pktA := buildServiceResponse(
 		ServiceType,
-		"EchoMusic-s25a._echomusic._tcp.local.",
-		"echomusic-s25a.local.",
+		"Raagnix-s25a._raagnix._tcp.local.",
+		"raagnix-s25a.local.",
 		45870,
 		net.IPv4(192, 168, 1, 50),
 		map[string]string{"id": "s25a", "name": "Galaxy A", "platform": "android", "version": "1"},
 	)
 	pktB := buildServiceResponse(
 		ServiceType,
-		"EchoMusic-s25b._echomusic._tcp.local.",
-		"echomusic-s25b.local.",
+		"Raagnix-s25b._raagnix._tcp.local.",
+		"raagnix-s25b.local.",
 		45870,
 		net.IPv4(192, 168, 1, 77),
 		map[string]string{"id": "s25b", "name": "Galaxy B", "platform": "android", "version": "1"},

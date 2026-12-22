@@ -16,9 +16,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/fsutil"
-	"github.com/EchoMusicApp/Echo-Music/internal/proc"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/fsutil"
+	"github.com/agneax/raagnix/internal/proc"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 const (
@@ -119,7 +119,7 @@ func resolveFormat(ctx context.Context, videoID, format string, jsless bool, coo
 }
 
 func cookieFile(cookie string) (file string, remove func(), err error) {
-	directory, err := proc.MkdirTemp("echomusic-cookies-")
+	directory, err := proc.MkdirTemp("raagnix-cookies-")
 	if err != nil {
 		return "", nil, err
 	}
@@ -178,7 +178,7 @@ func BrowserCookie(ctx context.Context, spec string, parse func(netscape string)
 	if err != nil {
 		return "", errors.New("importing needs yt-dlp on PATH")
 	}
-	directory, err := proc.MkdirTemp("echomusic-cookies-")
+	directory, err := proc.MkdirTemp("raagnix-cookies-")
 	if err != nil {
 		return "", err
 	}

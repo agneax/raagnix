@@ -7,9 +7,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/extensions"
-	"github.com/EchoMusicApp/Echo-Music/internal/settings"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/extensions"
+	"github.com/agneax/raagnix/internal/settings"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 func TestStreamCodecNamesYouTubeFormats(t *testing.T) {
@@ -51,8 +51,8 @@ func TestFileCodecSniffsCommonFormats(t *testing.T) {
 		"OggS\x00\x02" + "........OpusHead":            "OPUS",
 		"\x1aE\xdf\xa3....webm....A_OPUS":              "OPUS",
 		"\x00\x00\x00\x18ftypM4A \x00\x00\x00\x00mp4a": "AAC",
-		"ID3\x04\x00":                                  "MP3",
-		"nothing known":                                "",
+		"ID3\x04\x00":   "MP3",
+		"nothing known": "",
 	}
 	i := 0
 	for head, want := range cases {
@@ -142,9 +142,6 @@ func TestShowCodecSwitchIsInAppearance(t *testing.T) {
 	a.router.Push("/settings")
 	tt := ui.NewTester(a.view, 1000, 4400)
 	tt.Frame()
-	if err := tt.Click("Appearance"); err != nil {
-		t.Fatal(err)
-	}
 	tt.Frame()
 	if err := tt.Click("Show the codec on the player"); err != nil {
 		t.Fatal(err)

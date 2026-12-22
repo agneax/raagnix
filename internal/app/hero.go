@@ -1,12 +1,97 @@
 package app
 
 import (
+	"math"
+	"strconv"
 	"strings"
+	"time"
 
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/youtube"
 	"github.com/egoist/mygo/ui"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
 )
+
+// homeWelcome gives the first Home feed shelf the emberlit welcome surface
+// from the Raagnix concept while keeping playback tied to real feed results.
+func (a *app) homeWelcome(c *ui.Context) {
+	sc := m3.Of(c).Scheme
+	mix := a.homeMix()
+	count := len(mix)
+	trackLabel := "tracks"
+	if count == 1 {
+		trackLabel = "track"
+	}
+	ui.Column(c.Key("home-welcome-card")).FillWidth().MinHeight(300).Padding(34, 38, 32).Gap(12).Radius(34).Clip().
+		Border(1, sc.OutlineVariant.Alpha(0.28)).
+		Gradient(sc.PrimaryContainer.Mix(sc.Surface, 0.12), sc.SurfaceContainerLow, 180).Children(func() {
+		orb := ui.Box(c.Key("home-welcome-orb")).Absolute().Fill().PassThrough()
+		orb.Draw(func(p *ui.Painter, r ui.Rect) {
+			p.AnimationFrameRate(24)
+			t := float64(p.Now().UnixNano()) / float64(time.Second)
+			p.FillRadialGradient(r, ui.RadialGradient{
+				Center: ui.Point{X: float32(0.88 + 0.03*math.Sin(t*0.22)), Y: float32(0.18 + 0.04*math.Cos(t*0.19))},
+				Radius: r.W * 0.42,
+				Oklab:  true,
+				Stops: []ui.GradientStop{
+					{Color: ui.RGB(255, 246, 232).Alpha(0.78), At: 0},
+					{Color: sc.Primary.Alpha(0.72), At: 0.24},
+					{Color: (m3.Palette{Hue: 48, Chroma: 0.16}).Tone(56).Alpha(0.38), At: 0.58},
+					{Color: ui.Transparent, At: 1},
+				},
+			}, 0)
+		})
+		eybBg, eybBorder, eybText := sc.SurfaceContainerHigh.Alpha(0.65), sc.OutlineVariant.Alpha(0.4), sc.OnSurface
+		if sc.Dark {
+			eybBg, eybBorder, eybText = ui.RGB(255, 240, 225).Alpha(0.08), ui.RGB(255, 230, 210).Alpha(0.16), ui.RGB(255, 255, 255)
+		}
+		ui.Row(c).Padding(6, 14).Gap(8).AlignItems(ui.Center).Radius(m3.Full).
+			Background(eybBg).Border(1, eybBorder).Children(func() {
+			ui.Icon(c, m3.IconFire).FontSize(14).TextColor(sc.Primary)
+			m3.EmphasizedText(c, m3.LabelMedium, "NOW IGNITING").LetterSpacing(1.1).TextColor(eybText)
+		})
+		m3.EmphasizedText(c, m3.DisplayMedium, greeting(time.Now())+", Agni.").MaxLines(1).TextColor(sc.OnSurface)
+		copy := "Your daily mix is warming up from your Home feed."
+		if count > 0 {
+			copy = "Your daily mix is warmed up — " + strconv.Itoa(count) + " " + trackLabel + " from your Home feed."
+		}
+		m3.Text(c, m3.BodyLarge, copy).TextColor(sc.OnSurfaceVariant)
+		playSpec := m3.ButtonSpec{Label: "Play mix", Icon: m3.IconPlay, Size: m3.Medium56, Disabled: count == 0, Key: "home-play-mix"}
+		exploreSpec := m3.ButtonSpec{Label: "Explore", Icon: m3.IconExplore, Kind: m3.Tonal, Size: m3.Medium56, Key: "home-explore"}
+		if sc.Dark {
+			if count > 0 {
+				playSpec.Container = ui.RGB(255, 255, 255)
+				playSpec.Content = ui.Hex("#14101f")
+			}
+			exploreSpec.Container = ui.RGB(255, 255, 255).Alpha(0.13)
+			exploreSpec.Content = ui.RGB(255, 255, 255)
+			exploreSpec.Outline = ui.RGB(255, 255, 255).Alpha(0.20)
+		}
+		ui.Row(c).Gap(10).Wrap().Children(func() {
+			if m3.Button(c, playSpec).Clicked() {
+				options, source := a.queueContext(0)
+				a.playFrom(mix[0], mix, 0, options, source)
+			}
+			if m3.Button(c, exploreSpec).Clicked() {
+				a.navigate(routeExplore)
+			}
+		})
+	})
+}
+
+func (a *app) homeMix() []youtube.MusicItem {
+	tracks := make([]youtube.MusicItem, 0, 24)
+	for _, section := range a.page.feed.sections {
+		for _, item := range section.Items {
+			if item.IsTrack() && !a.excludesItem(item) {
+				tracks = append(tracks, item)
+				if len(tracks) == 24 {
+					return tracks
+				}
+			}
+		}
+	}
+	return tracks
+}
 
 func (a *app) detailWash(sc m3.Scheme) ui.Color {
 	wash := sc.PrimaryContainer.Mix(sc.Surface, 0.45)

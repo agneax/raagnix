@@ -8,11 +8,11 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/credits"
-	"github.com/EchoMusicApp/Echo-Music/internal/lyrics"
-	"github.com/EchoMusicApp/Echo-Music/internal/playstate"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/credits"
+	"github.com/agneax/raagnix/internal/lyrics"
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/playstate"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 func TestDankLyricsComeBeforeYouTubeMusic(t *testing.T) {
@@ -171,7 +171,7 @@ func TestTheSungLineSitsInTheMiddleOfTheLyrics(t *testing.T) {
 	if !ok {
 		t.Fatalf("the lyrics have no switch: %q", tt.Texts())
 	}
-	footer, ok := tt.Find("Open Echo Music")
+	footer, ok := tt.Find("Open Raagnix")
 	if !ok {
 		t.Fatalf("the mini player has no buttons: %q", tt.Texts())
 	}
@@ -253,6 +253,21 @@ func TestFullScreenLyricsFollowTheTrackThatStarts(t *testing.T) {
 	}
 	if a.fullScreen.followed != -1 || !a.fullScreen.center {
 		t.Fatalf("the view kept the last track's scroll: followed=%d center=%t", a.fullScreen.followed, a.fullScreen.center)
+	}
+}
+
+func TestFullScreenLyricsShowArtworkAndPlaybackControls(t *testing.T) {
+	a := newTestApp(t)
+	a.current = youtube.MusicItem{VideoID: "now-playing", Title: "Ember Song", Subtitle: "Raagnix Artist"}
+	a.nowPlaying.lyrics.videoID = a.current.VideoID
+	a.nowPlaying.lyrics.synced = []lyrics.Line{{At: 0, Text: "Lyrics in the glow"}}
+	a.fullScreen.open, a.fullScreen.lyricsMode = true, true
+	tt := ui.NewTester(a.view, 1280, 820)
+	tt.Frame()
+	for _, label := range []string{"Ember Song", "Lyrics in the glow", "Previous", "Play", "Next", "Shuffle", "Repeat"} {
+		if !tt.HasText(label) {
+			t.Errorf("full-screen lyrics are missing %q: %q", label, tt.Texts())
+		}
 	}
 }
 

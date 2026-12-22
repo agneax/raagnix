@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/fsutil"
+	"github.com/agneax/raagnix/internal/fsutil"
 )
 
 const extension = ".bin"

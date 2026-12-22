@@ -4,9 +4,9 @@ import (
 	"log"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/discordrpc"
-	"github.com/EchoMusicApp/Echo-Music/internal/systemmedia"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/discordrpc"
+	"github.com/agneax/raagnix/internal/systemmedia"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 const discordPresenceApplicationID = "1575061768483504221"

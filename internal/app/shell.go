@@ -3,18 +3,19 @@ package app
 import (
 	"math"
 	"runtime"
+	"slices"
 	"strconv"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/keymap"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/keymap"
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 const (
-	playerHeight      = 80
+	playerHeight      = 92
 	playerGutter      = 16
 	sheetInset        = 8
 	pageGutter        = 24
@@ -50,8 +51,6 @@ func (a *app) view(c *ui.Context) {
 		}
 		a.notice, a.noticeHelp, a.noticePremium = "", false, false
 	}
-	a.syncSignInDialog()
-
 	bar := c.TitleBar()
 	shell := ui.Row(c).Fill().AlignItems(ui.Stretch)
 	shell.Children(func() {
@@ -65,9 +64,6 @@ func (a *app) view(c *ui.Context) {
 	if a.fullScreen.open && a.current.VideoID != "" {
 		a.fullScreenView(c)
 	}
-	a.signInDialog(c)
-	a.pairCodeDialog(c)
-	a.hostPairDialog(c)
 	a.newPlaylistDialog(c)
 	a.deletePlaylistDialog(c)
 	a.addToPlaylistDialog(c)
@@ -116,6 +112,13 @@ func (a *app) rail(c *ui.Context, bar ui.TitleBar) {
 			items = append(items, item)
 		}
 	}
+	navOrder := map[string]int{
+		navID(routeHome): 0, navID(routeExplore): 1, navID(routePodcasts): 2,
+		navID(routeLibrary): 3, navID(routeDownloads): 4, navID(routeSettings): 5,
+	}
+	slices.SortStableFunc(items, func(a, b m3.NavItem) int {
+		return navOrder[a.ID] - navOrder[b.ID]
+	})
 	a.railItems, a.railFooter = items, footer
 	r, _ := a.route()
 	selected := ""
@@ -126,11 +129,14 @@ func (a *app) rail(c *ui.Context, bar ui.TitleBar) {
 	if bar.Left > 0 {
 		topInset = bar.Height
 	}
+	width, _ := c.Size()
+	expanded := a.settings.RailExpanded && width >= 1280
 	event := m3.Rail(c, m3.RailSpec{
 		Items:    items,
 		Footer:   footer,
 		Selected: selected,
-		Expanded: a.settings.RailExpanded,
+		Brand:    "Raagnix",
+		Expanded: expanded,
 		TopInset: topInset,
 	})
 	if event.Toggle {
@@ -347,7 +353,7 @@ func (a *app) topBar(c *ui.Context) {
 			if r.heading != nil {
 				title = r.heading(c.Now())
 			}
-			if title != "" {
+			if title != "" && r.id != routeHome {
 				m3.EmphasizedText(c, m3.HeadlineMedium, title).SingleLine().Margin(0, 0, 0, 8).MaxWidth(topbarLeftBlock - 8).Shrink(1).MinWidth(0).TextColor(sc.OnSurface)
 			}
 		})
@@ -356,12 +362,46 @@ func (a *app) topBar(c *ui.Context) {
 			if r.id == routeSettings {
 				a.settingsSearchBar(c)
 			}
+			a.windowControls(c)
 			return
 		}
 		var bar, field ui.Element
 		a.hinted(c, func() { bar, field = a.searchBar(c) }, keymap.Search).Width(520).Shrink(1).MinWidth(0)
 		a.searchSuggestions(c, bar, field)
-		a.accountButton(c)
+		a.windowControls(c)
+	})
+}
+
+func (a *app) windowControls(c *ui.Context) {
+	if runtime.GOOS == "darwin" || a.desktop == nil || a.desktop.win == nil {
+		return
+	}
+	win := a.desktop.win
+	ui.Row(c.Key("window-controls")).Gap(2).Shrink(0).AlignItems(ui.Center).Children(func() {
+		if m3.IconButton(c, m3.IconButtonSpec{
+			Icon: m3.IconWindowMinimize, Label: "Minimize window", Size: m3.Small40,
+			Key: "window-minimize",
+		}).Clicked() {
+			win.Minimize()
+		}
+
+		maximizeIcon, maximizeLabel := m3.IconWindowMaximize, "Maximize window"
+		if win.IsMaximized() {
+			maximizeIcon, maximizeLabel = m3.IconWindowRestore, "Restore window"
+		}
+		if m3.IconButton(c, m3.IconButtonSpec{
+			Icon: maximizeIcon, Label: maximizeLabel, Size: m3.Small40,
+			Key: "window-maximize",
+		}).Clicked() {
+			win.ToggleMaximize()
+		}
+
+		if m3.IconButton(c, m3.IconButtonSpec{
+			Icon: m3.IconClose, Label: "Close window", Size: m3.Small40,
+			IconColor: m3.Of(c).Scheme.OnSurfaceVariant, Key: "window-close",
+		}).Clicked() {
+			win.Close()
+		}
 	})
 }
 
@@ -370,14 +410,6 @@ func (a *app) routerView(c *ui.Context) {
 		r, _ := matchRoute(page.Path())
 		page.Title(r.title)
 		switch {
-		case r.needsAccount != nil && !a.signedIn():
-			prompt := *r.needsAccount
-			if a.account.expired != "" {
-				prompt = signInPrompt{m3.IconLogin, "Your session expired", "Sign in again to see " + prompt.what + ".", prompt.what}
-			}
-			ui.Column(c).Fill().Center().Children(func() {
-				a.message(c, prompt.icon, prompt.title, prompt.body, "Sign in", a.openSignIn)
-			})
 		case r.view != nil:
 			r.view(a, c)
 		default:

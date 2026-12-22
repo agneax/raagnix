@@ -11,7 +11,7 @@ go_library(
         "window_unix.go",
         "window_windows.go",
     ],
-    importpath = "github.com/EchoMusicApp/Echo-Music/internal/player",
+    importpath = "github.com/agneax/raagnix/internal/player",
     visibility = ["//visibility:public"],
     deps = ["@com_github_ebitengine_oto_v3//:oto"],
 )

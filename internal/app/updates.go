@@ -12,12 +12,12 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
+	"github.com/agneax/raagnix/internal/m3"
 )
 
 const (
-	updateDownloadURL      = "https://desktop.echomusic.fun/update"
-	githubLatestReleaseURL = "https://api.github.com/repos/EchoMusicApp/Desktop/releases/latest"
+	updateDownloadURL      = "https://desktop.raagnix.fun/update"
+	githubLatestReleaseURL = "https://api.github.com/repos/agneax/raagnix/releases/latest"
 	updateCheckTimeout     = 10 * time.Second
 )
 
@@ -70,7 +70,7 @@ func (a *app) checkForUpdates(manual bool) {
 		}
 		a.updates.available = ""
 		if manual {
-			a.notice = "Echo Music is up to date."
+			a.notice = "Raagnix is up to date."
 		}
 	})
 }
@@ -81,7 +81,7 @@ func fetchLatestReleaseTag(ctx context.Context, url string) (string, error) {
 		return "", err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "Echo-Music-Desktop")
+	req.Header.Set("User-Agent", "Raagnix-Music-Desktop")
 	resp, err := (&http.Client{Timeout: updateCheckTimeout}).Do(req)
 	if err != nil {
 		return "", err
@@ -144,7 +144,7 @@ func (a *app) updateDialog(c *ui.Context) {
 			m3.EmphasizedText(c, m3.HeadlineSmall, "Update available").TextColor(sc.OnSurface)
 		})
 		m3.Text(c, m3.BodyMedium, fmt.Sprintf(
-			"Echo Music %s is available (you are on %s). Visit desktop.echomusic.fun/update to download the latest version.",
+			"Raagnix %s is available (you are on %s). Visit desktop.raagnix.fun/update to download the latest version.",
 			a.updates.available, currentAppVersion(),
 		)).TextColor(sc.OnSurfaceVariant).LineHeight(1.45)
 		ui.Row(c).FillWidth().Justify(ui.End).Gap(8).Children(func() {

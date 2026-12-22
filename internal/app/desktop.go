@@ -11,8 +11,8 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/settings"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/settings"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 type desktop struct {
@@ -31,6 +31,25 @@ type desktop struct {
 	quitting          bool
 	restoreFullScreen bool
 	leavingFullScreen int
+}
+
+func (d *desktop) setWindowIcon() {
+	if d == nil || d.win == nil {
+		return
+	}
+	resources, err := mygo.App.Path(mygo.PathResources)
+	if err != nil {
+		log.Printf("finding the app icon: %v", err)
+		return
+	}
+	icon, err := os.ReadFile(filepath.Join(resources, "icon.png"))
+	if err != nil {
+		log.Printf("reading the app icon: %v", err)
+		return
+	}
+	if err := d.win.SetIcon(icon); err != nil {
+		log.Printf("setting the app icon: %v", err)
+	}
 }
 
 func (d *desktop) update(fn func()) {
@@ -145,10 +164,10 @@ func (d *desktop) notifyPairRequest(peerName string) {
 		d.notification = nil
 	}
 	n := mygo.NewNotification(mygo.NotificationOptions{
-		ID:    "echo-connect-pair",
-		Title: "Echo Connect Pairing Request",
-		Body:  peerName + " wants to pair. Open Echo Music to enter the 6-digit code.",
-		Group: "echo-connect",
+		ID:    "raagnix-connect-pair",
+		Title: "Raagnix Connect Pairing Request",
+		Body:  peerName + " wants to pair. Open Raagnix to enter the 6-digit code.",
+		Group: "raagnix-connect",
 	})
 	n.OnClick(func() {
 		d.update(func() {
@@ -223,7 +242,7 @@ func (d *desktop) setTray(on bool, mark settings.TrayMark, state trayState, mini
 		}
 		onOpenMiniPlayer := func() { d.update(func() { d.showMini(mini, shown) }) }
 		options := mygo.TrayOptions{
-			ID:             echoMusicTrayID,
+			ID:             raagnixTrayID,
 			Icon:           icon,
 			IconIsTemplate: trayIconTemplate(runtime.GOOS),
 			ToolTip:        state.tip,
@@ -260,9 +279,9 @@ func (d *desktop) setTray(on bool, mark settings.TrayMark, state trayState, mini
 	d.tray.SetToolTip(state.tip)
 }
 
-func linuxTrayMenu(openEchoMusic func()) *mygo.Menu {
+func linuxTrayMenu(openRaagnix func()) *mygo.Menu {
 	return mygo.NewMenu([]*mygo.MenuItem{
-		{Label: "Open Echo Music", Click: func(*mygo.MenuItem, *mygo.Window) { openEchoMusic() }},
+		{Label: "Open Raagnix", Click: func(*mygo.MenuItem, *mygo.Window) { openRaagnix() }},
 		mygo.Separator(),
 		{Role: mygo.RoleQuit},
 	})
@@ -319,15 +338,15 @@ func (d *desktop) onClose(e *mygo.CloseEvent) {
 	if choice := d.closeChoice(); choice != nil {
 		toTray = *choice
 	} else {
-		message, keep := "Keep Echo Music running in the tray, or quit it?", "Minimize to tray"
+		message, keep := "Keep Raagnix running in the tray, or quit it?", "Minimize to tray"
 		if runtime.GOOS == "darwin" {
-			message, keep = "Keep Echo Music running in the background, or quit it? Reopen the window from the Dock, notch or menu bar.", "Keep running"
+			message, keep = "Keep Raagnix running in the background, or quit it? Reopen the window from the Dock, notch or menu bar.", "Keep running"
 		}
 		res, err := mygo.Dialog.Message(mygo.MessageOptions{
 			Parent:             d.win,
-			Title:              "Close Echo Music?",
+			Title:              "Close Raagnix?",
 			Message:            message,
-			Buttons:            []string{keep, "Close Echo Music"},
+			Buttons:            []string{keep, "Close Raagnix"},
 			DestructiveButtons: []int{1},
 			CancelButton:       0,
 			CheckboxLabel:      "Remember my choice",
@@ -397,9 +416,9 @@ func (d *desktop) close() {
 	}
 }
 
-const appScheme = "echomusic"
+const appScheme = "raagnix"
 
-const echoMusicTrayID = "echo-music-tray"
+const raagnixTrayID = "raagnix-tray"
 
 func (a *app) setupDesktop() {
 	if runtime.GOOS == "darwin" {
@@ -456,7 +475,7 @@ func (a *app) trayEnabled() bool {
 
 func (a *app) windowTitle() string {
 	if a.current.VideoID == "" || !a.player.Playing() {
-		return "Echo Music"
+		return "Raagnix"
 	}
 	artist := shownArtist(a.current)
 	if artist == "" {
@@ -501,7 +520,7 @@ func (a *app) answerClose(toTray, remember bool) bool {
 func (a *app) trayTip() string {
 	switch {
 	case a.current.VideoID == "":
-		return "Echo Music"
+		return "Raagnix"
 	case a.current.Subtitle != "":
 		return a.current.Title + " — " + a.current.Subtitle
 	}
@@ -522,7 +541,7 @@ type deepLink struct {
 
 func parseAppURL(raw string) (deepLink, bool) {
 	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || !strings.EqualFold(u.Scheme, appScheme) {
+	if err != nil || (!strings.EqualFold(u.Scheme, appScheme) && !strings.EqualFold(u.Scheme, "raagnix")) {
 		return deepLink{}, false
 	}
 	switch strings.ToLower(u.Host) {

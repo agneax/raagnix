@@ -15,11 +15,11 @@ var playErrorRules = []struct {
 	},
 	{
 		[]string{"confirm your age", "age-restricted", "age restricted", "inappropriate for some users"},
-		"This track is age-restricted. Sign in to play it.",
+		"This track is age-restricted and cannot be played.",
 	},
 	{
 		[]string{"not a bot", "sign in to confirm", "login required", "use --cookies"},
-		"YouTube wants you to sign in before it plays this track.",
+		"YouTube could not verify this playback request.",
 	},
 	{
 		[]string{"private video", "this video is private"},
@@ -35,7 +35,7 @@ var playErrorRules = []struct {
 	},
 	{
 		formatUnavailablePhrases,
-		"YouTube did not offer audio for this track. Try again later, or update Echo Music.",
+		"YouTube did not offer audio for this track. Try again later, or update Raagnix.",
 	},
 	{
 		[]string{"playing needs ffmpeg"},

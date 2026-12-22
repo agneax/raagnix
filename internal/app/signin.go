@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/agneax/raagnix/internal/cookies"
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/youtube"
 	"github.com/egoist/mygo/ui"
-	"github.com/EchoMusicApp/Echo-Music/internal/cookies"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
 )
 
 type signInState struct {
@@ -27,6 +27,13 @@ type signInState struct {
 	accounts     []youtube.AccountChannel
 	imported     string
 	source       string
+}
+
+func advancedIcon(open bool) *ui.SVG {
+	if open {
+		return m3.IconExpandLess
+	}
+	return m3.IconExpandMore
 }
 
 func (s *signInState) reset() {
@@ -220,10 +227,10 @@ func (a *app) signInDialog(c *ui.Context) {
 				})
 			})
 		}
-		m3.Text(c, m3.LabelSmall, "Echo Music saves the session in a file in its data folder that only your user can read. Sign out to remove Echo Music's saved copy.").
+		m3.Text(c, m3.LabelSmall, "Raagnix saves the session in a file in its data folder that only your user can read. Sign out to remove Raagnix's saved copy.").
 			TextColor(sc.OnSurfaceVariant.Alpha(0.75))
 		if s.hostAccess {
-			m3.Text(c, m3.BodyMedium, "To open your browser, Echo Music needs permission to start programs outside its Flatpak sandbox. Run this command, then restart Echo Music:").TextColor(sc.Error)
+			m3.Text(c, m3.BodyMedium, "To open your browser, Raagnix needs permission to start programs outside its Flatpak sandbox. Run this command, then restart Raagnix:").TextColor(sc.Error)
 			ui.Column(c).Padding(12, 16).Radius(m3.Large).Background(sc.SurfaceContainerHighest).Children(func() {
 				m3.Text(c, m3.BodyMedium, cookies.HostAccessCommand).TextColor(sc.OnSurface).Selectable()
 			})
@@ -254,7 +261,7 @@ func (a *app) signInAccountPicker(c *ui.Context) {
 	sc := m3.Of(c).Scheme
 	m3.Dialog(c, &s.open, 520, func() {
 		m3.EmphasizedText(c, m3.HeadlineSmall, "Choose your YouTube account")
-		m3.Text(c, m3.BodyMedium, "Choose the account or channel to use from "+s.source+". Echo Music remembers your choice.").TextColor(sc.OnSurfaceVariant)
+		m3.Text(c, m3.BodyMedium, "Choose the account or channel to use from "+s.source+". Raagnix remembers your choice.").TextColor(sc.OnSurfaceVariant)
 		for i, account := range s.accounts {
 			row := ui.ButtonBase(c.Key("sign-in-account-" + strconv.Itoa(i)))
 			row.Height(72).PaddingX(16).Gap(12).AlignItems(ui.Center).Radius(m3.Medium).

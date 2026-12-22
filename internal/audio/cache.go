@@ -16,15 +16,15 @@ import (
 	"sync"
 	"time"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/fsutil"
-	"github.com/EchoMusicApp/Echo-Music/internal/proc"
+	"github.com/agneax/raagnix/internal/fsutil"
+	"github.com/agneax/raagnix/internal/proc"
 )
 
 const tempPrefix = ".audio-"
 
 const DefaultLimit = 10
 
-func cacheDir(root string) string { return filepath.Join(root, "Echo Music Audio Cache") }
+func cacheDir(root string) string { return filepath.Join(root, "Raagnix Audio Cache") }
 
 func Open(root string, limit int) (*Cache, string, error) {
 	if strings.TrimSpace(root) == "" {
@@ -399,7 +399,9 @@ func downloadURL(ctx context.Context, client *http.Client, streamURL, cacheDir s
 	return path, nil
 }
 
-const downloadRange = 10 << 20
+// Keep requests small enough for Googlevideo CDNs that reject large byte
+// ranges with 403, while still amortizing HTTP request overhead.
+const downloadRange = 1 << 20
 
 const defaultAudioExtension = ".webm"
 

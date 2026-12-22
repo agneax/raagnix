@@ -13,10 +13,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/audio"
-	"github.com/EchoMusicApp/Echo-Music/internal/fsutil"
-	"github.com/EchoMusicApp/Echo-Music/internal/proc"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/audio"
+	"github.com/agneax/raagnix/internal/fsutil"
+	"github.com/agneax/raagnix/internal/proc"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 const indexName = "downloads.json"

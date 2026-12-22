@@ -25,13 +25,13 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/artwork"
-	"github.com/EchoMusicApp/Echo-Music/internal/audio"
-	"github.com/EchoMusicApp/Echo-Music/internal/history"
-	"github.com/EchoMusicApp/Echo-Music/internal/offline"
-	"github.com/EchoMusicApp/Echo-Music/internal/playstate"
-	"github.com/EchoMusicApp/Echo-Music/internal/systemmedia"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/artwork"
+	"github.com/agneax/raagnix/internal/audio"
+	"github.com/agneax/raagnix/internal/history"
+	"github.com/agneax/raagnix/internal/offline"
+	"github.com/agneax/raagnix/internal/playstate"
+	"github.com/agneax/raagnix/internal/systemmedia"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 type resolved struct {
@@ -157,7 +157,7 @@ func (n *shownNotices) notify(item youtube.MusicItem, icon []byte) {
 
 func (n *shownNotices) dismissNotification() { n.dismissed++ }
 
-func TestTrackNotificationsSkipTracksStartedWhileEchoMusicIsInFront(t *testing.T) {
+func TestTrackNotificationsSkipTracksStartedWhileRaagnixIsInFront(t *testing.T) {
 	if runtime.GOOS == "darwin" {
 		t.Skip("macOS shows no track notifications")
 	}
@@ -174,7 +174,7 @@ func TestTrackNotificationsSkipTracksStartedWhileEchoMusicIsInFront(t *testing.T
 	n.front = true
 	a.trackEnded()
 	if a.current.VideoID != "b" || !slices.Equal(n.shown, []string{"a"}) {
-		t.Fatalf("with Echo Music in front, playing %q showed %v", a.current.VideoID, n.shown)
+		t.Fatalf("with Raagnix in front, playing %q showed %v", a.current.VideoID, n.shown)
 	}
 	if n.dismissed != 1 {
 		t.Fatalf("the earlier track's notification was dismissed %d times, want 1", n.dismissed)
@@ -199,7 +199,7 @@ func TestTrackNotificationLooksAtTheFrontWindowOnceItsCoverArrives(t *testing.T)
 		asked = append(asked, r.URL.String())
 		if r.URL.String() == "https://img.test/b=w96-h96" {
 			if n.front {
-				t.Error("Echo Music was in front before the second cover was asked for")
+				t.Error("Raagnix was in front before the second cover was asked for")
 			}
 			n.front = true
 		}
@@ -309,12 +309,12 @@ func TestAnUnplayableTrackSaysWhyAndRetries(t *testing.T) {
 func TestAnUnplayableTrackShowsAReadableReason(t *testing.T) {
 	for _, tc := range []struct{ raw, want string }{
 		{"yt-dlp could not resolve the audio: Video unavailable. This video is not available in your country", "This track is not available in your region."},
-		{"yt-dlp could not resolve the audio: Sign in to confirm your age. This video may be inappropriate for some users.", "This track is age-restricted. Sign in to play it."},
-		{"yt-dlp could not resolve the audio: Sign in to confirm you\u2019re not a bot", "YouTube wants you to sign in before it plays this track."},
+		{"yt-dlp could not resolve the audio: Sign in to confirm your age. This video may be inappropriate for some users.", "This track is age-restricted and cannot be played."},
+		{"yt-dlp could not resolve the audio: Sign in to confirm you\u2019re not a bot", "YouTube could not verify this playback request."},
 		{"yt-dlp could not resolve the audio: Private video. Sign in if you've been granted access", "This track is private."},
 		{"yt-dlp could not resolve the audio: This video has been removed by the uploader", "This track is no longer available."},
 		{"yt-dlp could not resolve the audio: Unable to download webpage: Temporary failure in name resolution", "Could not reach YouTube. Check your connection."},
-		{"yt-dlp could not resolve the audio: [youtube] M2cckDmNLMI: Requested format is not available. Use --list-formats for a list of available formats", "YouTube did not offer audio for this track. Try again later, or update Echo Music."},
+		{"yt-dlp could not resolve the audio: [youtube] M2cckDmNLMI: Requested format is not available. Use --list-formats for a list of available formats", "YouTube did not offer audio for this track. Try again later, or update Raagnix."},
 		{"context deadline exceeded", "Could not reach YouTube. Check your connection."},
 		{"yt-dlp could not resolve the audio: something new", "This track could not be played: yt-dlp could not resolve the audio: something new"},
 	} {
@@ -1954,7 +1954,7 @@ func TestNarrowPlayerBarRevealsVerticalVolumeSliderOnHover(t *testing.T) {
 func TestTheWindowTitleNamesTheTrackPlaying(t *testing.T) {
 	a, _ := tonesApp(t, 3)
 	item := youtube.MusicItem{VideoID: "a", Title: "All Because of You", Artist: "Bill", Artists: "Bill Withers, Grover Washington"}
-	if got := a.windowTitle(); got != "Echo Music" {
+	if got := a.windowTitle(); got != "Raagnix" {
 		t.Errorf("before playing the title is %q", got)
 	}
 	a.play(item, []youtube.MusicItem{item})
@@ -1969,7 +1969,7 @@ func TestTheWindowTitleNamesTheTrackPlaying(t *testing.T) {
 		t.Errorf("a row that links no artist leaves the title %q, want %q", got, want)
 	}
 	a.togglePlay()
-	if got := a.windowTitle(); got != "Echo Music" {
+	if got := a.windowTitle(); got != "Raagnix" {
 		t.Errorf("once paused the title is %q", got)
 	}
 }

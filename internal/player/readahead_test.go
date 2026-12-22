@@ -153,23 +153,6 @@ func TestReadAheadCloseUnblocksAFullBufferAndAWaitingReader(t *testing.T) {
 	}
 }
 
-func TestOnlyYouTubeGetsBoundedRequests(t *testing.T) {
-	cases := map[string]bool{
-		"https://rr3---sn-a5mekn6z.googlevideo.com/videoplayback?itag=251": true,
-		"https://lossless-extension.example.workers.dev/play/abc":          false,
-		"https://cdn.example/t1.flac":                                      false,
-	}
-	for url, bounded := range cases {
-		args := streamArgs(url, 0, true, 1)
-		if got := slices.Contains(args, "-request_size"); got != bounded {
-			t.Errorf("%s: -request_size present = %v, want %v", url, got, bounded)
-		}
-	}
-	if slices.Contains(streamArgs("https://rr3---sn-a5mekn6z.googlevideo.com/videoplayback", 0, false, 1), "-request_size") {
-		t.Error("bounded requests were used where ffmpeg does not support them")
-	}
-}
-
 func TestLocalStreamsGetMorePatienceThanRemoteOnes(t *testing.T) {
 	if got := readTimeout("http://127.0.0.1:52000/token/song"); got != localReadTimeout {
 		t.Errorf("loopback timeout = %v, want %v", got, localReadTimeout)

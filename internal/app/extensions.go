@@ -14,10 +14,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/addonstream"
-	"github.com/EchoMusicApp/Echo-Music/internal/extensions"
-	"github.com/EchoMusicApp/Echo-Music/internal/m3"
-	"github.com/EchoMusicApp/Echo-Music/internal/youtube"
+	"github.com/agneax/raagnix/internal/addonstream"
+	"github.com/agneax/raagnix/internal/extensions"
+	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/youtube"
 )
 
 // addonBudget bounds how long playback waits on add-ons before falling back
@@ -25,7 +25,7 @@ import (
 const addonBudget = 30 * time.Second
 
 // highQualityGuideURL is the Android app's 320 kbps add-on setup guide.
-const highQualityGuideURL = "https://320kbps.echomusic.fun"
+const highQualityGuideURL = "https://320kbps.raagnix.fun"
 
 // addonClient is shared by playback and the settings page; tests replace it.
 var addonClient = extensions.NewClient()
@@ -97,7 +97,7 @@ type extensionSource struct {
 // extension audio" is on, or the audio quality is one that uses them
 // (Auto, High, Lossless).
 func (a *app) addonsAllowed() bool {
-	return a.settings.ExtensionAudio() || a.settings.AudioQuality.PermitsAddons()
+	return false
 }
 
 func (a *app) extensionSource() extensionSource {
@@ -237,7 +237,7 @@ func (a *app) addonPriorityCard(c *ui.Context) {
 			}
 		})
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
-			settingLabel(c, "High quality (320 kbps) music", "Visit 320kbps.echomusic.fun for the setup guide.").Grow(1)
+			settingLabel(c, "High quality (320 kbps) music", "Visit 320kbps.raagnix.fun for the setup guide.").Grow(1)
 			if m3.Button(c, m3.ButtonSpec{Label: "Open guide", Icon: m3.IconOpenInNew, Kind: m3.Outlined, Size: m3.Small40, Key: "addon-guide"}).Clicked() {
 				if err := a.openURL(highQualityGuideURL); err != nil {
 					a.addons.err = "Could not open the browser: " + firstLine(err.Error())

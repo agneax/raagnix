@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
-	"slices"
 	"strconv"
 	"time"
 
@@ -16,18 +15,17 @@ import (
 	"github.com/egoist/mygo/plugins/updater/native"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/EchoMusicApp/Echo-Music/internal/applog"
-	"github.com/EchoMusicApp/Echo-Music/internal/audio"
-	"github.com/EchoMusicApp/Echo-Music/internal/danklyrics"
-	"github.com/EchoMusicApp/Echo-Music/internal/diskcache"
-	"github.com/EchoMusicApp/Echo-Music/internal/mcpcontrol"
-	"github.com/EchoMusicApp/Echo-Music/internal/memprof"
-	"github.com/EchoMusicApp/Echo-Music/internal/player"
-	"github.com/EchoMusicApp/Echo-Music/internal/proc"
-	"github.com/EchoMusicApp/Echo-Music/internal/report"
-	"github.com/EchoMusicApp/Echo-Music/internal/secretfile"
-	"github.com/EchoMusicApp/Echo-Music/internal/settings"
-	"github.com/EchoMusicApp/Echo-Music/internal/systemmedia"
+	"github.com/agneax/raagnix/internal/applog"
+	"github.com/agneax/raagnix/internal/audio"
+	"github.com/agneax/raagnix/internal/danklyrics"
+	"github.com/agneax/raagnix/internal/diskcache"
+	"github.com/agneax/raagnix/internal/memprof"
+	"github.com/agneax/raagnix/internal/player"
+	"github.com/agneax/raagnix/internal/proc"
+	"github.com/agneax/raagnix/internal/report"
+	"github.com/agneax/raagnix/internal/secretfile"
+	"github.com/agneax/raagnix/internal/settings"
+	"github.com/agneax/raagnix/internal/systemmedia"
 )
 
 const (
@@ -35,35 +33,7 @@ const (
 	freeOSMemoryInterval         = 30 * time.Second
 )
 
-func mcpVersion() string {
-	if version := mygo.App.Version(); version != "" {
-		return version
-	}
-	if info, ok := debug.ReadBuildInfo(); ok {
-		if info.Main.Version != "" && info.Main.Version != "(devel)" {
-			return info.Main.Version
-		}
-		for _, setting := range info.Settings {
-			if setting.Key == "vcs.revision" {
-				return "development+" + setting.Value
-			}
-		}
-	}
-	return "development"
-}
-
 func Run() {
-	if slices.Contains(os.Args[1:], "--mcp") {
-		if len(os.Args) != 2 {
-			fmt.Fprintln(os.Stderr, "--mcp must be used by itself")
-			os.Exit(2)
-		}
-		if err := mcpcontrol.Bridge(os.Stdin, os.Stdout, mcpVersion()); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		return
-	}
 	debug.SetGCPercent(gcPercentForArtworkHeavyHeap)
 	stopMemprof := memprof.Start(15 * time.Second)
 	proc.ExtendPath()
@@ -87,15 +57,17 @@ func Run() {
 		a.displayScale = displayScale()
 		mygo.Screen.OnDisplaysChanged(func() { a.update(func() { a.displayScale = displayScale() }) })
 		a.desktop = &desktop{win: mygo.NewWindow(mygo.WindowOptions{
-			Title:         "Echo Music",
-			Width:         1180,
-			Height:        760,
-			MinWidth:      860,
-			MinHeight:     560,
-			StateKey:      "echomusic",
-			TitleBarStyle: mygo.TitleBarHidden,
-			Content:       ui.View(a.frame),
+			Title:             "Raagnix",
+			Width:             1440,
+			Height:            900,
+			MinWidth:          860,
+			MinHeight:         560,
+			StateKey:          "raagnix",
+			TitleBarStyle:     mygo.TitleBarHidden,
+			HideWindowButtons: runtime.GOOS != "darwin",
+			Content:           ui.View(a.frame),
 		})}
+		a.desktop.setWindowIcon()
 		controls := a.systemMediaControls()
 		controls.Window = a.desktop.win.NativeHandle()
 		session, err := systemmedia.New(controls)
@@ -108,8 +80,6 @@ func Run() {
 		a.desktop.win.OnHide(a.releaseArtwork)
 		a.desktop.win.OnMinimize(a.releaseArtwork)
 		a.syncSystemMedia()
-		a.restoreAccount()
-		a.loadScrobbleSession()
 		a.loadHistory()
 		a.startPrivacy()
 		a.checkAndAutoUpdateYtDlp()
@@ -117,12 +87,6 @@ func Run() {
 		a.every(persistInterval, func() { a.update(a.persistPlayback) })
 		a.every(freeOSMemoryInterval, debug.FreeOSMemory)
 		a.watchSettings()
-		a.syncMCP()
-		a.syncLANSync()
-		a.every(30*time.Second, a.syncEpisodesWithPeers)
-		a.every(5*time.Minute, a.syncWithPairedPeer)
-		a.every(1*time.Second, a.refreshLANRemoteStates)
-		a.watchSession()
 		a.every(flushInterval, func() { a.update(a.flushScrobbles) })
 		a.desktop.win.OnClosed(a.stopTicking)
 		mygo.App.OnQuit(a.shutdown)
@@ -182,7 +146,7 @@ func logHeader(tools *applog.Lazy) func() string {
 		if version == "" {
 			version = "development build"
 		}
-		return fmt.Sprintf("Echo Music %s on %s/%s, %s\n%s",
+		return fmt.Sprintf("Raagnix %s on %s/%s, %s\n%s",
 			version, runtime.GOOS, runtime.GOARCH, runtime.Version(), tools.Get())
 	}
 }
@@ -213,7 +177,7 @@ func (a *app) setup() {
 		a.account.signIn.err = err.Error()
 	}
 	if cacheRoot, err := mygo.App.Path(mygo.PathCache); err == nil {
-		proc.SetToolsDir(filepath.Join(cacheRoot, "Echo Music Tools"))
+		proc.SetToolsDir(filepath.Join(cacheRoot, "Raagnix Tools"))
 	}
 	proc.SetPreferSystemYtDlp(a.settings.PreferSystemYtDlp)
 	a.cacheSongsText = strconv.Itoa(a.settings.CacheSongs)
@@ -233,7 +197,7 @@ func (a *app) openArtworkCache() {
 	if err != nil {
 		return
 	}
-	dir := filepath.Join(root, "Echo Music Artwork Cache")
+	dir := filepath.Join(root, "Raagnix Artwork Cache")
 	a.run(func() {
 		store, err := diskcache.Open(dir, artworkCacheLimit)
 		if err != nil {

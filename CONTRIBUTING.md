@@ -8,7 +8,7 @@ Thank you for helping improve **Raagnix**, the native desktop music player.
 2. Clone the repository:
    ```bash
    git clone https://github.com/agneax/raagnix.git
-   cd Desktop
+   cd raagnix
    ```
 3. Run the app in development mode or run the test suite:
    ```bash

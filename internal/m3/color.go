@@ -173,7 +173,9 @@ func (s Style) recipe() recipe {
 		return recipe{primary: 0.15, secondaryTurn: 40, secondary: 0.08, tertiaryTurn: 120, tertiary: 0.13, neutral: 0.014, neutralVariant: 0.028}
 	case Neutral:
 		return recipe{primary: 0.028, secondaryTurn: 0, secondary: 0.018, tertiaryTurn: 40, tertiary: 0.03, neutral: 0.006, neutralVariant: 0.012}
-	case Monochrome, Gradient:
+	case Gradient:
+		return recipe{primary: 0.16, secondaryTurn: 24, secondary: 0.08, tertiaryTurn: 48, tertiary: 0.12, neutral: 0.012, neutralVariant: 0.024}
+	case Monochrome:
 		return recipe{}
 	}
 	return recipe{primary: 0.125, secondaryTurn: 0, secondary: 0.042, tertiaryTurn: 60, tertiary: 0.07, neutral: 0.008, neutralVariant: 0.017}

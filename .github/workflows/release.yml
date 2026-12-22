@@ -206,8 +206,8 @@ jobs:
   build-macos:
     name: 5. Build macOS (Universal)
     needs: [prepare]
-    runs-on: macos-latest
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -217,38 +217,19 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: actions/cache@v4
-        id: cache-arm64
-        with:
-          path: resources/darwin-arm64
-          key: ffmpeg-darwin-arm64-${{ hashFiles('scripts/build-ffmpeg.sh') }}
-
-      - uses: actions/cache@v4
-        id: cache-amd64
-        with:
-          path: resources/darwin-amd64
-          key: ffmpeg-darwin-amd64-${{ hashFiles('scripts/build-ffmpeg.sh') }}
-
-      - name: Build ffmpeg & macOS Universal
+      - name: Build macOS Universal
         env:
           YT_DLP_VERSION: ${{ needs.prepare.outputs.ytdlp }}
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           jq --arg v "$VERSION" '.version = $v' mygo.json > mygo.json.new && mv mygo.json.new mygo.json
-          if [ "${{ steps.cache-arm64.outputs.cache-hit }}" != "true" ]; then
-            scripts/build-ffmpeg.sh darwin-arm64
-          fi
-          if [ "${{ steps.cache-amd64.outputs.cache-hit }}" != "true" ]; then
-            scripts/build-ffmpeg.sh darwin-amd64
-          fi
           for fp in darwin-arm64 darwin-amd64; do
-            chmod +x "resources/$fp/bin/ffmpeg"
             ./scripts/fetch-tools.sh "$fp"
           done
-          go tool mygo build -o dist -platform darwin/universal
+          go tool mygo build -o dist -platform darwin/universal -skip-dmg
           mkdir -p artifacts
-          cp dist/darwin-universal/*.dmg "artifacts/Raagnix-Music-${VERSION}-macos-universal.dmg"
+          (cd dist/darwin-universal && zip -ry "../../artifacts/Raagnix-Music-${VERSION}-macos-universal.zip" *.app)
           ls -lh artifacts/
 
       - uses: actions/upload-artifact@v4
@@ -312,7 +293,7 @@ jobs:
             fi
             cat <<'EOF'
           ### Downloads
-          - **macOS** (`universal` — Apple Silicon & Intel): `.dmg`
+          - **macOS** (`universal` — Apple Silicon & Intel): `.zip` (`Raagnix.app`)
           - **Windows** (`amd64`): `-setup.exe` and `-portable.zip`
           - **Linux** (`amd64`, `arm64`): `.deb`, `.rpm`, `.flatpak`, `.AppImage`, and `.tar.gz`
           - **Android**: `.apk` (responsive mobile UI with YouTube Music streaming)

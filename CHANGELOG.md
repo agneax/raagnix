@@ -2,6 +2,13 @@
 
 All notable changes to **Raagnix** are documented in this file.
 
+## [1.2.1] - 2026-12-22
+
+### Changed
+- Fixed macOS Universal build to cross-compile reliably on Linux runners (`Raagnix.app` `.zip`) without macOS runner queue timeouts.
+- Fixed Go formatting (`gofmt`) in `internal/app/playeraudio_test.go` so CI `1. Test & Verify` passes cleanly.
+- Updated macOS `AppIcon.icns` and Android adaptive/mipmap launcher icons.
+
 ## [1.2.0] - 2026-12-22
 
 ### Changed

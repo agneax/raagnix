@@ -2,6 +2,11 @@
 
 All notable changes to **Raagnix** are documented in this file.
 
+## [1.2.8] - 2026-12-22
+
+### Fixed
+- **True Outer Rounded Corners on Linux PC**: Applied a pure-Go (`purego`) `gdk_window_shape_combine_region` `20px` rounded-corner mask on the outer GTK/GDK window (automatically un-clipped when maximized or fullscreen), eliminating the flat rectangular outer window on Linux.
+
 ## [1.2.7] - 2026-12-22
 
 ### Fixed

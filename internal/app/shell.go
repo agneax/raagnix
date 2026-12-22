@@ -34,6 +34,7 @@ func isMobile(c *ui.Context) bool {
 }
 
 func (a *app) view(c *ui.Context) {
+	a.desktop.syncLinuxRoundedCorners(&a.linuxShape)
 	a.beginArtFrame()
 	c.SetZoom(a.zoom())
 	a.followArtwork()

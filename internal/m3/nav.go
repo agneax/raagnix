@@ -55,8 +55,9 @@ func Rail(c *ui.Context, spec RailSpec) RailEvent {
 	railWidth := RailCollapsed + (RailExpanded-RailCollapsed)*p
 	expanded := p > 0.5
 	fade := min(abs32(2*p-1)*railFadeGain, 1)
-	rail.Width(railWidth).Shrink(0).FillHeight().ClipX().PaddingY(12).Gap(4).
-		Background(sc.SurfaceContainerLow)
+	rail.Width(railWidth).Shrink(0).FillHeight().Clip().Margin(8, 0, 8, 8).Radius(24).
+		PaddingY(12).Gap(4).
+		Background(sc.SurfaceContainerLow).Border(1, sc.OutlineVariant.Alpha(0.20))
 	rail.AlignItems(ui.Start).Children(func() {
 		if spec.TopInset > 0 {
 			ui.Box(c).Height(spec.TopInset).FillWidth().Shrink(0).DragWindow()

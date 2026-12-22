@@ -14,13 +14,11 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-import androidx.annotation.OptIn;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
-import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
@@ -239,7 +237,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    @OptIn(markerClass = UnstableApi.class)
     private void startExoPlayer(final String streamUrl, final int token) {
         releasePlayer();
         try {
@@ -259,7 +256,7 @@ public class MainActivity extends Activity {
 
             AudioAttributes attrs = new AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
-                    .setContentType(C.AUDIO_CONTENT_MUSIC)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                     .build();
             exoPlayer.setAudioAttributes(attrs, true);
             exoPlayer.setWakeMode(C.WAKE_MODE_NETWORK);

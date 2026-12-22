@@ -42,9 +42,15 @@ jobs:
           echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
 
   build-linux:
-    name: 2. Build Linux (amd64 & arm64)
+    name: 2. Build Linux (${{ matrix.platform }})
     needs: [prepare]
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux-amd64, os: ubuntu-latest, appimage_arch: x86_64 }
+          - { platform: linux-arm64, os: ubuntu-24.04-arm, appimage_arch: aarch64 }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -56,17 +62,17 @@ jobs:
           go-version-file: go.mod
 
       - uses: actions/cache@v4
-        id: cache-amd64
+        id: cache-ffmpeg
         with:
-          path: resources/linux-amd64
-          key: ffmpeg-linux-amd64-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+          path: resources/${{ matrix.platform }}
+          key: ffmpeg-${{ matrix.platform }}-${{ hashFiles('scripts/build-ffmpeg.sh') }}
 
-      - name: Build ffmpeg (linux-amd64)
-        if: steps.cache-amd64.outputs.cache-hit != 'true'
+      - name: Build ffmpeg
+        if: steps.cache-ffmpeg.outputs.cache-hit != 'true'
         run: |
           docker run --rm -v "$PWD:/src" -w /src alpine:3.22 sh -euc '
             apk add --no-cache bash build-base curl nasm openssl-dev openssl-libs-static pkgconf tar xz
-            scripts/build-ffmpeg.sh linux-amd64
+            scripts/build-ffmpeg.sh "${{ matrix.platform }}"
             chown -R '"$(id -u):$(id -g)"' resources'
 
       - name: Install Linux packaging tools
@@ -74,16 +80,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends flatpak imagemagick
           sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          for arch in x86_64 aarch64; do
-            sudo flatpak install --noninteractive --arch="$arch" flathub org.gnome.Platform//48 org.gnome.Sdk//48
-          done
+          sudo flatpak install --noninteractive --arch="${{ matrix.appimage_arch }}" flathub org.gnome.Platform//48 org.gnome.Sdk//48
           go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.48.0
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-          curl -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o "$RUNNER_TEMP/appimagetool"
+          curl -fsSL "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.appimage_arch }}.AppImage" -o "$RUNNER_TEMP/appimagetool"
           chmod +x "$RUNNER_TEMP/appimagetool"
           echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool" >> "$GITHUB_ENV"
 
-      - name: Build & package Linux amd64 & arm64
+      - name: Build & package Linux
         env:
           YT_DLP_VERSION: ${{ needs.prepare.outputs.ytdlp }}
           GH_TOKEN: ${{ github.token }}
@@ -91,19 +95,16 @@ jobs:
         run: |
           jq --arg v "$VERSION" '.version = $v' mygo.json > mygo.json.new && mv mygo.json.new mygo.json
           mkdir -p artifacts
-          for p in linux-amd64 linux-arm64; do
-            chmod +x "resources/$p/bin/ffmpeg" 2>/dev/null || true
-            ./scripts/fetch-tools.sh "$p"
-            go tool mygo build -o dist -platform "${p/-//}"
-            mode="full"
-            if [ ! -x "resources/$p/bin/ffmpeg" ]; then mode="minimal"; fi
-            scripts/package-linux.sh "$p" "$VERSION" artifacts "$mode"
-          done
+          p="${{ matrix.platform }}"
+          chmod +x "resources/$p/bin/ffmpeg" 2>/dev/null || true
+          ./scripts/fetch-tools.sh "$p"
+          go tool mygo build -o dist -platform "${p/-//}"
+          scripts/package-linux.sh "$p" "$VERSION" artifacts full
           ls -lh artifacts/
 
       - uses: actions/upload-artifact@v4
         with:
-          name: release-linux
+          name: release-${{ matrix.platform }}
           path: artifacts/*
           if-no-files-found: error
 
@@ -224,8 +225,9 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           jq --arg v "$VERSION" '.version = $v' mygo.json > mygo.json.new && mv mygo.json.new mygo.json
+          rm -rf resources/darwin-arm64 resources/darwin-amd64
           for fp in darwin-arm64 darwin-amd64; do
-            ./scripts/fetch-tools.sh "$fp"
+            ./scripts/fetch-tools.sh --minimal "$fp"
           done
           go tool mygo build -o dist -platform darwin/universal -skip-dmg
           mkdir -p artifacts

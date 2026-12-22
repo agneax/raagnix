@@ -2,6 +2,12 @@
 
 All notable changes to **Raagnix** are documented in this file.
 
+## [1.2.2] - 2026-12-22
+
+### Changed
+- Split Linux release builds into native `linux-amd64` (`ubuntu-latest`) and `linux-arm64` (`ubuntu-24.04-arm`) runners.
+- Cleaned `resources/darwin-*` before `mygo build -platform darwin/universal -skip-dmg` so macOS Universal `.app` builds cleanly on Linux runners.
+
 ## [1.2.1] - 2026-12-22
 
 ### Changed

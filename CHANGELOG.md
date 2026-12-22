@@ -2,6 +2,14 @@
 
 All notable changes to **Raagnix** are documented in this file.
 
+## [1.2.3] - 2026-12-22
+
+### Fixed
+- **Android APK In-Place Updates**: Signed release APKs with a permanent keystore (`ANDROID_KEYSTORE_B64`) and incrementing `versionCode` so updates install cleanly without uninstalling first.
+- **Android Music Playback**: Fetched `visitorData` via `/youtubei/v1/visitor_id` and resolved direct audio streams via `VISIONOS` / `ANDROID_VR` with matching `User-Agent` and `WakeLock` support.
+- **Android Mobile UI**: Compacted the Home hero so music shelves appear above the fold, added clickable Explore mood chips, and upgraded the floating pill mini-player.
+- **PC Rounded Corners**: Added `CornerRadius: 24`, Linux transparent window support, and `20px` outer shell & player-bar corner rounding.
+
 ## [1.2.2] - 2026-12-22
 
 ### Changed

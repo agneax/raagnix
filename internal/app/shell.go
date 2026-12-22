@@ -62,6 +62,9 @@ func (a *app) view(c *ui.Context) {
 	bar := c.TitleBar()
 	mobile := isMobile(c)
 	shell := ui.Row(c).Fill().AlignItems(ui.Stretch)
+	if !mobile {
+		shell.Radius(20).Clip().Background(sc.SurfaceContainerLow).Border(1, sc.OutlineVariant.Alpha(0.22))
+	}
 	shell.Children(func() {
 		if !mobile {
 			a.rail(c, bar)

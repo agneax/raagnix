@@ -2,12 +2,16 @@ package fun.raagnix.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Color;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -30,12 +34,16 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
+    private static final String BROWSER_UA =
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+
     private WebView webView;
     private MediaPlayer mediaPlayer;
     private final ExecutorService executor = Executors.newCachedThreadPool();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private volatile boolean isPrepared = false;
     private volatile int currentPlayToken = 0;
+    private volatile String cachedVisitorData = "";
 
     private final Runnable progressRunnable = new Runnable() {
         @Override
@@ -129,12 +137,11 @@ public class MainActivity extends Activity {
         public void innerTube(final String reqId, final String endpoint, final String payloadJson, final String clientKind) {
             executor.execute(() -> {
                 try {
-                    String resp = postInnerTube(endpoint, payloadJson, clientKind);
-                    String escaped = JSONObject.quote(resp);
-                    evalJS("window.__onBridgeResult && window.__onBridgeResult(" + JSONObject.quote(reqId) + ", true, " + escaped + ");");
+                    String resp = postInnerTube("https://music.youtube.com/youtubei/v1/", endpoint, payloadJson, clientKind, "");
+                    evalJS("window.__onBridgeResult && window.__onBridgeResult(" + JSONObject.quote(reqId) + ", true, " + JSONObject.quote(resp) + ");");
                 } catch (Exception e) {
-                    String err = JSONObject.quote(e.getMessage() != null ? e.getMessage() : e.toString());
-                    evalJS("window.__onBridgeResult && window.__onBridgeResult(" + JSONObject.quote(reqId) + ", false, " + err + ");");
+                    String err = e.getMessage() != null ? e.getMessage() : e.toString();
+                    evalJS("window.__onBridgeResult && window.__onBridgeResult(" + JSONObject.quote(reqId) + ", false, " + JSONObject.quote(err) + ");");
                 }
             });
         }
@@ -149,7 +156,7 @@ public class MainActivity extends Activity {
                     conn.setRequestMethod("GET");
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(15000);
-                    conn.setRequestProperty("User-Agent", "Raagnix/1.2.0 (Android)");
+                    conn.setRequestProperty("User-Agent", "Raagnix/1.2.3 (Android)");
                     int code = conn.getResponseCode();
                     InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
                     String body = readAll(is);
@@ -158,8 +165,8 @@ public class MainActivity extends Activity {
                     }
                     evalJS("window.__onBridgeResult && window.__onBridgeResult(" + JSONObject.quote(reqId) + ", true, " + JSONObject.quote(body) + ");");
                 } catch (Exception e) {
-                    String err = JSONObject.quote(e.getMessage() != null ? e.getMessage() : e.toString());
-                    evalJS("window.__onBridgeResult && window.__onBridgeResult(" + JSONObject.quote(reqId) + ", false, " + err + ");");
+                    String err = e.getMessage() != null ? e.getMessage() : e.toString();
+                    evalJS("window.__onBridgeResult && window.__onBridgeResult(" + JSONObject.quote(reqId) + ", false, " + JSONObject.quote(err) + ");");
                 } finally {
                     if (conn != null) conn.disconnect();
                 }
@@ -174,7 +181,7 @@ public class MainActivity extends Activity {
                     String streamUrl = resolveAudioStream(videoId);
                     if (token != currentPlayToken) return;
                     if (streamUrl == null || streamUrl.isEmpty()) {
-                        evalJS("window.__onPlayerError && window.__onPlayerError('No playable audio stream found');");
+                        evalJS("window.__onPlayerError && window.__onPlayerError('Could not resolve playable audio stream');");
                         return;
                     }
                     mainHandler.post(() -> {
@@ -232,14 +239,19 @@ public class MainActivity extends Activity {
     private void startMediaPlayer(final String streamUrl, final int token) {
         releasePlayer();
         try {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am != null) {
+                am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+            }
             mediaPlayer = new MediaPlayer();
+            mediaPlayer.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
             mediaPlayer.setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build());
             Map<String, String> headers = new HashMap<>();
-            headers.put("User-Agent", "com.google.android.apps.youtube.music/7.21.50 (Linux; U; Android 14) gzip");
-            mediaPlayer.setDataSource(this, android.net.Uri.parse(streamUrl), headers);
+            headers.put("User-Agent", BROWSER_UA);
+            mediaPlayer.setDataSource(this, Uri.parse(streamUrl), headers);
             mediaPlayer.setOnPreparedListener(mp -> {
                 if (token != currentPlayToken) return;
                 isPrepared = true;
@@ -253,7 +265,7 @@ public class MainActivity extends Activity {
             });
             mediaPlayer.setOnErrorListener((mp, what, extra) -> {
                 if (token != currentPlayToken) return true;
-                evalJS("window.__onPlayerError && window.__onPlayerError('MediaPlayer error " + what + "/" + extra + "');");
+                evalJS("window.__onPlayerError && window.__onPlayerError('Stream error (" + what + "/" + extra + ")');");
                 return true;
             });
             mediaPlayer.prepareAsync();
@@ -262,23 +274,51 @@ public class MainActivity extends Activity {
         }
     }
 
+    private String ensureVisitorData() {
+        if (!cachedVisitorData.isEmpty()) return cachedVisitorData;
+        try {
+            String raw = postInnerTube("https://music.youtube.com/youtubei/v1/", "visitor_id", "{}", "WEB_REMIX", "");
+            JSONObject obj = new JSONObject(raw);
+            JSONObject rc = obj.optJSONObject("responseContext");
+            if (rc != null) {
+                String vd = rc.optString("visitorData", "");
+                if (!vd.isEmpty()) {
+                    cachedVisitorData = vd;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return cachedVisitorData;
+    }
+
     private String resolveAudioStream(String videoId) throws Exception {
-        String[] clients = {"ANDROID_MUSIC", "VISIONOS"};
-        for (String clientKind : clients) {
-            try {
-                JSONObject req = new JSONObject();
-                req.put("videoId", videoId);
-                req.put("contentCheckOk", true);
-                req.put("racyCheckOk", true);
-                String raw = postInnerTube("player", req.toString(), clientKind);
-                JSONObject root = new JSONObject(raw);
-                JSONObject streaming = root.optJSONObject("streamingData");
-                if (streaming == null) continue;
-                String best = pickBestAudioUrl(streaming.optJSONArray("adaptiveFormats"));
-                if (best != null) return best;
-                best = pickBestAudioUrl(streaming.optJSONArray("formats"));
-                if (best != null) return best;
-            } catch (Exception ignored) {
+        String visitorData = ensureVisitorData();
+        String[] bases = {
+                "https://www.youtube.com/youtubei/v1/",
+                "https://music.youtube.com/youtubei/v1/"
+        };
+        String[] clients = {"VISIONOS", "ANDROID_VR", "ANDROID_MUSIC"};
+        for (String base : bases) {
+            for (String clientKind : clients) {
+                try {
+                    JSONObject req = new JSONObject();
+                    req.put("videoId", videoId);
+                    req.put("contentCheckOk", true);
+                    req.put("racyCheckOk", true);
+                    String raw = postInnerTube(base, "player", req.toString(), clientKind, visitorData);
+                    JSONObject root = new JSONObject(raw);
+                    JSONObject ps = root.optJSONObject("playabilityStatus");
+                    if (ps != null && !"OK".equals(ps.optString("status"))) {
+                        continue;
+                    }
+                    JSONObject streaming = root.optJSONObject("streamingData");
+                    if (streaming == null) continue;
+                    String best = pickBestAudioUrl(streaming.optJSONArray("adaptiveFormats"));
+                    if (best != null) return best;
+                    best = pickBestAudioUrl(streaming.optJSONArray("formats"));
+                    if (best != null) return best;
+                } catch (Exception ignored) {
+                }
             }
         }
         return null;
@@ -310,21 +350,26 @@ public class MainActivity extends Activity {
         return bestMp4 != null ? bestMp4 : bestAny;
     }
 
-    private String postInnerTube(String endpoint, String payloadJson, String clientKind) throws Exception {
+    private String postInnerTube(String baseUrl, String endpoint, String payloadJson, String clientKind, String visitorData) throws Exception {
         String clientName = "WEB_REMIX";
         String clientId = "67";
         String clientVersion = "1.20250219.01.00";
-        String userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+        String userAgent = BROWSER_UA;
 
-        if ("ANDROID_MUSIC".equals(clientKind)) {
+        if ("VISIONOS".equals(clientKind)) {
+            clientName = "VISIONOS";
+            clientId = "101";
+            clientVersion = "1.02";
+        } else if ("ANDROID_VR".equals(clientKind)) {
+            clientName = "ANDROID_VR";
+            clientId = "109";
+            clientVersion = "1.60.19";
+            userAgent = "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip";
+        } else if ("ANDROID_MUSIC".equals(clientKind)) {
             clientName = "ANDROID_MUSIC";
             clientId = "21";
             clientVersion = "7.21.50";
             userAgent = "com.google.android.apps.youtube.music/7.21.50 (Linux; U; Android 14) gzip";
-        } else if ("VISIONOS".equals(clientKind)) {
-            clientName = "VISIONOS";
-            clientId = "101";
-            clientVersion = "1.02";
         }
 
         JSONObject body = new JSONObject(payloadJson != null && !payloadJson.isEmpty() ? payloadJson : "{}");
@@ -333,7 +378,10 @@ public class MainActivity extends Activity {
         client.put("clientVersion", clientVersion);
         client.put("hl", "en");
         client.put("gl", "IN");
-        if ("ANDROID_MUSIC".equals(clientKind)) {
+        if (visitorData != null && !visitorData.isEmpty()) {
+            client.put("visitorData", visitorData);
+        }
+        if ("ANDROID_MUSIC".equals(clientKind) || "ANDROID_VR".equals(clientKind)) {
             client.put("osName", "Android");
             client.put("osVersion", "14");
             client.put("androidSdkVersion", 34);
@@ -342,7 +390,7 @@ public class MainActivity extends Activity {
         ctx.put("client", client);
         body.put("context", ctx);
 
-        URL url = new URL("https://music.youtube.com/youtubei/v1/" + endpoint + "?prettyPrint=false");
+        URL url = new URL(baseUrl + endpoint + "?prettyPrint=false");
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         try {
             conn.setRequestMethod("POST");
@@ -353,6 +401,9 @@ public class MainActivity extends Activity {
             conn.setRequestProperty("User-Agent", userAgent);
             conn.setRequestProperty("X-YouTube-Client-Name", clientId);
             conn.setRequestProperty("X-YouTube-Client-Version", clientVersion);
+            if (visitorData != null && !visitorData.isEmpty()) {
+                conn.setRequestProperty("X-Goog-Visitor-Id", visitorData);
+            }
             conn.setRequestProperty("Origin", "https://music.youtube.com");
             conn.setRequestProperty("Referer", "https://music.youtube.com/");
 

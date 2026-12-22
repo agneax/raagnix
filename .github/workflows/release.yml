@@ -239,8 +239,42 @@ jobs:
           path: artifacts/*
           if-no-files-found: error
 
+  android:
+    needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Build Android APK
+        env:
+          VERSION: ${{ needs.gate.outputs.version }}
+        run: |
+          gradle -p packaging/android assembleRelease -PversionName="$VERSION" --no-daemon
+          mkdir -p artifacts
+          apk="$(find packaging/android/app/build/outputs/apk/release -name '*.apk' | head -n 1)"
+          test -n "$apk" || { echo "APK not produced"; exit 1; }
+          cp "$apk" "artifacts/Raagnix-Music-${VERSION}-android.apk"
+          ls -lh artifacts/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raagnix-android
+          path: artifacts/*
+          if-no-files-found: error
+
   release:
-    needs: [gate, build]
+    needs: [gate, build, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -283,7 +317,8 @@ jobs:
           - **macOS** (`universal` — Apple Silicon & Intel): `.dmg`
           - **Windows** (`amd64`): `-setup.exe` (NSIS installer) and `-portable.zip` (extract and run `Raagnix.exe`)
           - **Linux** (`amd64`, `arm64`): `.deb`, `.rpm`, `.flatpak`, `.AppImage`, and `.tar.gz`
-          - All builds bundle `ffmpeg`, `yt-dlp`, and `QuickJS`. Verify downloads with `SHA256SUMS.txt`.
+          - **Android**: `.apk` (responsive mobile UI)
+          - All desktop builds bundle `ffmpeg`, `yt-dlp`, and `QuickJS`. Verify downloads with `SHA256SUMS.txt`.
           EOF
           } > release-notes.md
 

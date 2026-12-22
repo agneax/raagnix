@@ -9,6 +9,7 @@ All notable changes to **Raagnix** are documented in this file.
 - Aligned Home hero, navigation rail, and player bar with the Raagnix HTML design (glass eyebrow badge, gradient nav/play controls, top progress bar, circular player art).
 - Added a rounded-square SVG app icon (`assets/icon.svg`, `resources/icon.svg`) and updated `resources/icon.png`.
 - Added a responsive mobile layout (`< 700px`) with a fixed bottom navigation bar (`m3.BottomBar`), compact `76px` player bar, and mobile hero/card sizing.
+- Added an Android `.apk` packaging project (`packaging/android`) and GitHub Actions `android` release job.
 - Updated desktop and mobile screenshots, UI walkthrough video (`screenshots/raagnix-demo.mp4`), and Markdown documentation.
 - Updated desktop bundle identifiers, launchers, Linux packages, launcher artwork, and user-facing documentation.
 

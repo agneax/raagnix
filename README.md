@@ -64,6 +64,7 @@ Prebuilt installers and packages are published directly on [GitHub Releases](htt
 | **macOS** | Apple Silicon (`arm64`) / Intel (`amd64`) | `.dmg` |
 | **Windows** | `x64` (`amd64`) | `-setup-.exe`, `.zip` (Portable) |
 | **Linux** | `x86_64` (`amd64`) / `arm64` | `.AppImage`, `.deb`, `.rpm`, `.tar.gz`, `.flatpak` |
+| **Android** | Universal (`arm64-v8a` / `armeabi-v7a` / `x86_64`) | `.apk` |
 
 ---
 

@@ -2,6 +2,12 @@
 
 All notable changes to **Raagnix** are documented in this file.
 
+## [1.2.7] - 2026-12-22
+
+### Fixed
+- **Android Playback Crash**: Added `WAKE_LOCK` and `ACCESS_WIFI_STATE` permissions, removed unsafe `requestAudioFocus(null, ...)` and `WAKE_MODE_NETWORK` calls, and guarded `ExoPlayer` startup against `Throwable`.
+- **Faster Mobile Loading**: Pre-fetched `visitorData` on app launch, tightened InnerTube HTTP timeouts (`7s`/`10s`), and cached the Home feed in `localStorage` for instant startup.
+
 ## [1.2.6] - 2026-12-22
 
 ### Fixed

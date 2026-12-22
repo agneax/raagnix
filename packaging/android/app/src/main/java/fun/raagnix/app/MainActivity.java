@@ -88,6 +88,7 @@ public class MainActivity extends Activity {
         webView.loadUrl("file:///android_asset/www/index.html");
 
         setContentView(webView);
+        executor.execute(this::ensureVisitorData);
         mainHandler.postDelayed(progressRunnable, 500);
     }
 
@@ -190,7 +191,7 @@ public class MainActivity extends Activity {
                         if (token != currentPlayToken) return;
                         startExoPlayer(streamUrl, token);
                     });
-                } catch (Exception e) {
+                } catch (Throwable e) {
                     if (token != currentPlayToken) return;
                     String msg = e.getMessage() != null ? e.getMessage() : "Playback error";
                     evalJS("window.__onPlayerError && window.__onPlayerError(" + JSONObject.quote(msg) + ");");
@@ -240,15 +241,11 @@ public class MainActivity extends Activity {
     private void startExoPlayer(final String streamUrl, final int token) {
         releasePlayer();
         try {
-            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            if (am != null) {
-                am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
-            }
             DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
                     .setUserAgent(BROWSER_UA)
                     .setAllowCrossProtocolRedirects(true)
-                    .setConnectTimeoutMs(15000)
-                    .setReadTimeoutMs(20000);
+                    .setConnectTimeoutMs(8000)
+                    .setReadTimeoutMs(12000);
 
             exoPlayer = new ExoPlayer.Builder(this)
                     .setMediaSourceFactory(new DefaultMediaSourceFactory(httpFactory))
@@ -259,7 +256,10 @@ public class MainActivity extends Activity {
                     .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                     .build();
             exoPlayer.setAudioAttributes(attrs, true);
-            exoPlayer.setWakeMode(C.WAKE_MODE_NETWORK);
+            try {
+                exoPlayer.setWakeMode(C.WAKE_MODE_LOCAL);
+            } catch (Throwable ignored) {
+            }
 
             exoPlayer.addListener(new Player.Listener() {
                 @Override
@@ -285,7 +285,7 @@ public class MainActivity extends Activity {
             exoPlayer.setMediaItem(MediaItem.fromUri(streamUrl));
             exoPlayer.prepare();
             exoPlayer.play();
-        } catch (Exception e) {
+        } catch (Throwable e) {
             evalJS("window.__onPlayerError && window.__onPlayerError(" + JSONObject.quote(e.getMessage() != null ? e.getMessage() : "Audio init failed") + ");");
         }
     }
@@ -309,32 +309,30 @@ public class MainActivity extends Activity {
 
     private String resolveAudioStream(String videoId) {
         String visitorData = ensureVisitorData();
-        String[] bases = {
-                "https://www.youtube.com/youtubei/v1/",
-                "https://music.youtube.com/youtubei/v1/"
+        String[][] attempts = {
+                {"https://www.youtube.com/youtubei/v1/", "VISIONOS"},
+                {"https://music.youtube.com/youtubei/v1/", "VISIONOS"},
+                {"https://www.youtube.com/youtubei/v1/", "ANDROID_VR"},
         };
-        String[] clients = {"VISIONOS", "ANDROID_VR", "ANDROID_MUSIC"};
-        for (String base : bases) {
-            for (String clientKind : clients) {
-                try {
-                    JSONObject req = new JSONObject();
-                    req.put("videoId", videoId);
-                    req.put("contentCheckOk", true);
-                    req.put("racyCheckOk", true);
-                    String raw = postInnerTube(base, "player", req.toString(), clientKind, visitorData);
-                    JSONObject root = new JSONObject(raw);
-                    JSONObject ps = root.optJSONObject("playabilityStatus");
-                    if (ps != null && !"OK".equals(ps.optString("status"))) {
-                        continue;
-                    }
-                    JSONObject streaming = root.optJSONObject("streamingData");
-                    if (streaming == null) continue;
-                    String best = pickBestAudioUrl(streaming.optJSONArray("adaptiveFormats"));
-                    if (best != null) return best;
-                    best = pickBestAudioUrl(streaming.optJSONArray("formats"));
-                    if (best != null) return best;
-                } catch (Exception ignored) {
+        for (String[] attempt : attempts) {
+            try {
+                JSONObject req = new JSONObject();
+                req.put("videoId", videoId);
+                req.put("contentCheckOk", true);
+                req.put("racyCheckOk", true);
+                String raw = postInnerTube(attempt[0], "player", req.toString(), attempt[1], visitorData);
+                JSONObject root = new JSONObject(raw);
+                JSONObject ps = root.optJSONObject("playabilityStatus");
+                if (ps != null && !"OK".equals(ps.optString("status"))) {
+                    continue;
                 }
+                JSONObject streaming = root.optJSONObject("streamingData");
+                if (streaming == null) continue;
+                String best = pickBestAudioUrl(streaming.optJSONArray("adaptiveFormats"));
+                if (best != null) return best;
+                best = pickBestAudioUrl(streaming.optJSONArray("formats"));
+                if (best != null) return best;
+            } catch (Throwable ignored) {
             }
         }
         return null;
@@ -411,8 +409,8 @@ public class MainActivity extends Activity {
         try {
             conn.setRequestMethod("POST");
             conn.setDoOutput(true);
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(20000);
+            conn.setConnectTimeout(7000);
+            conn.setReadTimeout(10000);
             conn.setRequestProperty("Content-Type", "application/json");
             conn.setRequestProperty("User-Agent", userAgent);
             conn.setRequestProperty("X-YouTube-Client-Name", clientId);

@@ -370,12 +370,24 @@ function extractHeader(root) {
 
 // --- Data Loaders ---
 async function loadHome() {
-  S.homeLoading = true; render();
+  try {
+    const cached = JSON.parse(localStorage.getItem("raagnix_home_cache_v1") || "null");
+    if (Array.isArray(cached) && cached.length) {
+      S.homeSections = cached;
+      S.homeLoading = false;
+      render();
+    }
+  } catch {}
+  if (!S.homeSections.length) { S.homeLoading = true; render(); }
   try {
     const res = await callInnerTube("browse", { browseId: "FEmusic_home" });
-    S.homeSections = collectSections(res);
+    const secs = collectSections(res);
+    if (secs.length) {
+      S.homeSections = secs;
+      try { localStorage.setItem("raagnix_home_cache_v1", JSON.stringify(secs)); } catch {}
+    }
   } catch (e) {
-    toast("Could not load Home feed: " + e.message);
+    if (!S.homeSections.length) toast("Could not load Home feed: " + e.message);
   } finally {
     S.homeLoading = false; render();
   }

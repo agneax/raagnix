@@ -407,8 +407,13 @@ func (a *app) playerBar(c *ui.Context) {
 	}
 	bar := ui.Row(c.Key("player")).Absolute().Left(0).Right(0).Bottom(bottom).
 		Height(height).Padding(padV, padH, padV, padH).Gap(16).AlignItems(ui.Center).
-		Radius(0).Background(sc.SurfaceContainerHighest).
+		Background(sc.SurfaceContainerHighest).
 		BorderWidth(1, 0, 0, 0).BorderColor(sc.OutlineVariant.Alpha(0.25))
+	if mobile {
+		bar.Radius(0)
+	} else {
+		bar.Radius(20)
+	}
 	slide := m3.SpatialDefault.Motion()
 	slide.Enter = &ui.Motion{Y: 48}
 	slide.Position = true

@@ -139,9 +139,19 @@ jobs:
           gradle-version: "8.10.2"
 
       - name: Build Android APK
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           version="$(jq -r .version mygo.json)"
-          gradle -p packaging/android assembleRelease -PversionName="$version" --no-daemon
+          vcode="$(jq -r .versionCode mygo.json)"
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            echo "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/raagnix.p12"
+            export ANDROID_KEYSTORE="$RUNNER_TEMP/raagnix.p12"
+          fi
+          gradle -p packaging/android assembleRelease -PversionName="$version" -PversionCode="$vcode" --no-daemon
           mkdir -p artifacts
           apk="$(find packaging/android/app/build/outputs/apk/release -name '*.apk' | head -n 1)"
           cp "$apk" "artifacts/Raagnix-Music-${version}-android.apk"

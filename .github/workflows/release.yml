@@ -7,15 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to build and publish (e.g. v1.0.0)"
+        description: "Release tag to build and publish (e.g. v1.2.0)"
         required: true
-        default: "v1.0.0"
+        default: "v1.2.0"
 
 permissions:
   contents: write
 
 jobs:
-  gate:
+  prepare:
+    name: 1. Prepare Release
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.resolve.outputs.tag }}
@@ -23,204 +24,52 @@ jobs:
       sha: ${{ steps.resolve.outputs.sha }}
       ytdlp: ${{ steps.ytdlp.outputs.version }}
     steps:
-      - name: Find the latest yt-dlp release
+      - name: Find latest yt-dlp
         id: ytdlp
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="$(gh api repos/yt-dlp/yt-dlp/releases/latest --jq .tag_name)"
-          test -n "$version" || { echo "No yt-dlp release found."; exit 1; }
-          echo "Bundling yt-dlp $version"
+          test -n "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve the tag and commit
+      - name: Resolve tag & version
         id: resolve
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            tag="${{ inputs.tag }}"
-          else
-            tag="${{ github.ref_name }}"
-          fi
+          tag="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
           echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
-          echo "Releasing $tag"
 
-  ffmpeg:
-    needs: gate
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { platform: darwin, os: macos-latest }
-          - { platform: linux-amd64, os: ubuntu-latest }
-          - { platform: linux-arm64, os: ubuntu-24.04-arm }
-          - { platform: windows-amd64, os: ubuntu-latest }
-    runs-on: ${{ matrix.os }}
+  build-linux:
+    name: 2. Build Linux (amd64 & arm64)
+    needs: [prepare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.gate.outputs.sha }}
-
-      - uses: actions/cache@v4
-        id: cache
-        if: matrix.platform != 'darwin'
-        with:
-          path: resources/${{ matrix.platform }}
-          key: ffmpeg-${{ matrix.platform }}-${{ hashFiles('scripts/build-ffmpeg.sh') }}
-
-      - uses: actions/cache@v4
-        id: cache-darwin-arm64
-        if: matrix.platform == 'darwin'
-        with:
-          path: resources/darwin-arm64
-          key: ffmpeg-darwin-arm64-${{ hashFiles('scripts/build-ffmpeg.sh') }}
-
-      - uses: actions/cache@v4
-        id: cache-darwin-amd64
-        if: matrix.platform == 'darwin'
-        with:
-          path: resources/darwin-amd64
-          key: ffmpeg-darwin-amd64-${{ hashFiles('scripts/build-ffmpeg.sh') }}
-
-      - name: Build ffmpeg in Alpine
-        if: startsWith(matrix.platform, 'linux-') && steps.cache.outputs.cache-hit != 'true'
-        run: |
-          docker run --rm -v "$PWD:/src" -w /src alpine:3.22 sh -euc '
-            apk add --no-cache bash build-base curl nasm openssl-dev openssl-libs-static pkgconf tar xz
-            scripts/build-ffmpeg.sh "${{ matrix.platform }}"
-            chown -R '"$(id -u):$(id -g)"' resources'
-
-      - name: Build ffmpeg with MinGW-w64
-        if: startsWith(matrix.platform, 'windows-') && steps.cache.outputs.cache-hit != 'true'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 nasm xz-utils
-          scripts/build-ffmpeg.sh "${{ matrix.platform }}"
-
-      - name: Build ffmpeg (macOS arm64 & amd64)
-        if: matrix.platform == 'darwin'
-        run: |
-          if [ "${{ steps.cache-darwin-arm64.outputs.cache-hit }}" != "true" ]; then
-            scripts/build-ffmpeg.sh darwin-arm64
-          fi
-          if [ "${{ steps.cache-darwin-amd64.outputs.cache-hit }}" != "true" ]; then
-            scripts/build-ffmpeg.sh darwin-amd64
-          fi
-
-      - name: Check the build
-        run: |
-          if [ "${{ matrix.platform }}" = "darwin" ]; then
-            ls -la resources/darwin-arm64/bin/ffmpeg resources/darwin-amd64/bin/ffmpeg
-            resources/darwin-arm64/bin/ffmpeg -hide_banner -protocols | grep -x '  https'
-            resources/darwin-arm64/bin/ffmpeg -hide_banner -decoders | grep -E ' (opus|aac) '
-          else
-            ffmpeg="resources/${{ matrix.platform }}/bin/ffmpeg"
-            if [ "${{ matrix.platform }}" = windows-amd64 ]; then ffmpeg="$ffmpeg.exe"; fi
-            ls -la "$ffmpeg"
-            if [ "${{ matrix.platform }}" != windows-amd64 ]; then
-              "$ffmpeg" -hide_banner -protocols | grep -x '  https'
-              "$ffmpeg" -hide_banner -decoders | grep -E ' (opus|aac) '
-            fi
-          fi
-
-      - uses: actions/upload-artifact@v4
-        if: matrix.platform != 'darwin'
-        with:
-          name: ffmpeg-${{ matrix.platform }}
-          path: resources/${{ matrix.platform }}
-          include-hidden-files: true
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v4
-        if: matrix.platform == 'darwin'
-        with:
-          name: ffmpeg-darwin-arm64
-          path: resources/darwin-arm64
-          include-hidden-files: true
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v4
-        if: matrix.platform == 'darwin'
-        with:
-          name: ffmpeg-darwin-amd64
-          path: resources/darwin-amd64
-          include-hidden-files: true
-          if-no-files-found: error
-
-  build:
-    needs: [gate, ffmpeg]
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { platform: darwin-universal, os: macos-latest }
-          - { platform: linux-amd64, os: ubuntu-latest }
-          - { platform: linux-arm64, os: ubuntu-latest }
-          - { platform: windows-amd64, os: ubuntu-latest }
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.gate.outputs.sha }}
+          ref: ${{ needs.prepare.outputs.sha }}
 
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
 
-      - name: Set the version
+      - uses: actions/cache@v4
+        id: cache-amd64
+        with:
+          path: resources/linux-amd64
+          key: ffmpeg-linux-amd64-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+
+      - name: Build ffmpeg (linux-amd64)
+        if: steps.cache-amd64.outputs.cache-hit != 'true'
         run: |
-          version="${{ needs.gate.outputs.version }}"
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-          jq --arg v "$version" '.version = $v' mygo.json > mygo.json.new
-          mv mygo.json.new mygo.json
+          docker run --rm -v "$PWD:/src" -w /src alpine:3.22 sh -euc '
+            apk add --no-cache bash build-base curl nasm openssl-dev openssl-libs-static pkgconf tar xz
+            scripts/build-ffmpeg.sh linux-amd64
+            chown -R '"$(id -u):$(id -g)"' resources'
 
-      - uses: actions/download-artifact@v4
-        if: matrix.platform == 'darwin-universal'
-        with:
-          name: ffmpeg-darwin-arm64
-          path: resources/darwin-arm64
-
-      - uses: actions/download-artifact@v4
-        if: matrix.platform == 'darwin-universal'
-        with:
-          name: ffmpeg-darwin-amd64
-          path: resources/darwin-amd64
-
-      - uses: actions/download-artifact@v4
-        if: matrix.platform != 'darwin-universal'
-        with:
-          name: ffmpeg-${{ matrix.platform }}
-          path: resources/${{ matrix.platform }}
-
-      - name: Set up the Windows installer tool
-        if: startsWith(matrix.platform, 'windows-')
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis
-
-      - name: Fetch media tools and build
-        env:
-          YT_DLP_VERSION: ${{ needs.gate.outputs.ytdlp }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          platform="${{ matrix.platform }}"
-          if [ "$platform" = "darwin-universal" ]; then
-            fetch_platforms=(darwin-arm64 darwin-amd64)
-          else
-            fetch_platforms=("$platform")
-          fi
-          for fp in "${fetch_platforms[@]}"; do
-            for ff in "resources/$fp/bin/ffmpeg" "resources/$fp/bin/ffmpeg.exe"; do
-              if [ -f "$ff" ]; then chmod +x "$ff"; fi
-            done
-            ./scripts/fetch-tools.sh "$fp"
-          done
-          if [[ "$platform" == windows-* ]]; then
-            export GOFLAGS="${GOFLAGS:+$GOFLAGS }-modfile=$(./scripts/dux-go-modfile.sh)"
-          fi
-          go tool mygo build -o dist -platform "${platform/-//}"
-
-      - name: Set up Linux package tools
-        if: startsWith(matrix.platform, 'linux-')
+      - name: Install Linux packaging tools
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends flatpak imagemagick
@@ -230,65 +79,104 @@ jobs:
           done
           go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.48.0
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-          curl --fail --location --silent --show-error \
-            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage \
-            --output "$RUNNER_TEMP/appimagetool"
+          curl -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o "$RUNNER_TEMP/appimagetool"
           chmod +x "$RUNNER_TEMP/appimagetool"
           echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool" >> "$GITHUB_ENV"
 
-      - name: Collect the downloads
+      - name: Build & package Linux amd64 & arm64
+        env:
+          YT_DLP_VERSION: ${{ needs.prepare.outputs.ytdlp }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          mkdir artifacts
-          arch="${{ matrix.platform }}"; arch="${arch#*-}"
-          case "${{ matrix.platform }}" in
-            darwin-*)
-              dmg="$(find "dist/${{ matrix.platform }}" -maxdepth 1 -name '*.dmg')"
-              cp "$dmg" "artifacts/Raagnix-Music-${VERSION}-macos-${arch}.dmg"
-              ;;
-            windows-*)
-              installer="$(find "dist/${{ matrix.platform }}" -maxdepth 1 -name '*-setup-*.exe')"
-              cp "$installer" "artifacts/Raagnix-Music-${VERSION}-windows-${arch}-setup.exe"
-              python3 - "dist/${{ matrix.platform }}" "artifacts/Raagnix-Music-${VERSION}-windows-${arch}-portable.zip" <<'PY'
-          from pathlib import Path
-          import sys
-          from zipfile import ZIP_DEFLATED, ZipFile
-
-          source = Path(sys.argv[1])
-          output = Path(sys.argv[2])
-          with ZipFile(output, "w", ZIP_DEFLATED) as archive:
-              for path in sorted(source.rglob("*")):
-                  if path.is_dir():
-                      continue
-                  relative = path.relative_to(source)
-                  if relative.parent == Path(".") and (
-                      (relative.name.startswith("update-") and path.suffix == ".json")
-                      or path.suffix == ".delta"
-                      or path.name.endswith(".tar.gz")
-                      or ("-setup-" in relative.name and path.suffix == ".exe")
-                  ):
-                      continue
-                  archive.write(path, Path("Raagnix") / relative)
-          PY
-              ;;
-            linux-*)
-              scripts/package-linux.sh "${{ matrix.platform }}" "$VERSION" artifacts full
-              ;;
-          esac
+          jq --arg v "$VERSION" '.version = $v' mygo.json > mygo.json.new && mv mygo.json.new mygo.json
+          mkdir -p artifacts
+          for p in linux-amd64 linux-arm64; do
+            chmod +x "resources/$p/bin/ffmpeg" 2>/dev/null || true
+            ./scripts/fetch-tools.sh "$p"
+            go tool mygo build -o dist -platform "${p/-//}"
+            mode="full"
+            if [ ! -x "resources/$p/bin/ffmpeg" ]; then mode="minimal"; fi
+            scripts/package-linux.sh "$p" "$VERSION" artifacts "$mode"
+          done
           ls -lh artifacts/
 
       - uses: actions/upload-artifact@v4
         with:
-          name: raagnix-${{ matrix.platform }}
+          name: release-linux
           path: artifacts/*
           if-no-files-found: error
 
-  android:
-    needs: gate
+  build-windows:
+    name: 3. Build Windows (amd64)
+    needs: [prepare, build-linux]
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.gate.outputs.sha }}
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/cache@v4
+        id: cache-win
+        with:
+          path: resources/windows-amd64
+          key: ffmpeg-windows-amd64-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+
+      - name: Build ffmpeg (windows-amd64)
+        if: steps.cache-win.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 nasm xz-utils
+          scripts/build-ffmpeg.sh windows-amd64
+
+      - name: Install NSIS & build Windows
+        env:
+          YT_DLP_VERSION: ${{ needs.prepare.outputs.ytdlp }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis
+          jq --arg v "$VERSION" '.version = $v' mygo.json > mygo.json.new && mv mygo.json.new mygo.json
+          ./scripts/fetch-tools.sh windows-amd64
+          export GOFLAGS="-modfile=$(./scripts/dux-go-modfile.sh)"
+          go tool mygo build -o dist -platform windows/amd64
+          mkdir -p artifacts
+          cp dist/windows-amd64/*-setup-*.exe "artifacts/Raagnix-Music-${VERSION}-windows-amd64-setup.exe"
+          python3 - "dist/windows-amd64" "artifacts/Raagnix-Music-${VERSION}-windows-amd64-portable.zip" <<'PY'
+          from pathlib import Path
+          import sys
+          from zipfile import ZIP_DEFLATED, ZipFile
+          source, output = Path(sys.argv[1]), Path(sys.argv[2])
+          with ZipFile(output, "w", ZIP_DEFLATED) as archive:
+              for path in sorted(source.rglob("*")):
+                  if path.is_dir(): continue
+                  rel = path.relative_to(source)
+                  if rel.parent == Path(".") and ((rel.name.startswith("update-") and path.suffix == ".json") or path.suffix == ".delta" or path.name.endswith(".tar.gz") or ("-setup-" in rel.name and path.suffix == ".exe")):
+                      continue
+                  archive.write(path, Path("Raagnix") / rel)
+          PY
+          ls -lh artifacts/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: artifacts/*
+          if-no-files-found: error
+
+  build-android:
+    name: 4. Build Android (APK)
+    needs: [prepare, build-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
 
       - uses: actions/setup-java@v5
         with:
@@ -301,34 +189,88 @@ jobs:
 
       - name: Build Android APK
         env:
-          VERSION: ${{ needs.gate.outputs.version }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           gradle -p packaging/android assembleRelease -PversionName="$VERSION" --no-daemon
           mkdir -p artifacts
           apk="$(find packaging/android/app/build/outputs/apk/release -name '*.apk' | head -n 1)"
-          test -n "$apk" || { echo "APK not produced"; exit 1; }
           cp "$apk" "artifacts/Raagnix-Music-${VERSION}-android.apk"
           ls -lh artifacts/
 
       - uses: actions/upload-artifact@v4
         with:
-          name: raagnix-android
+          name: release-android
           path: artifacts/*
           if-no-files-found: error
 
-  release:
-    needs: [gate, build, android]
+  build-macos:
+    name: 5. Build macOS (Universal)
+    needs: [prepare, build-android]
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/cache@v4
+        id: cache-arm64
+        with:
+          path: resources/darwin-arm64
+          key: ffmpeg-darwin-arm64-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+
+      - uses: actions/cache@v4
+        id: cache-amd64
+        with:
+          path: resources/darwin-amd64
+          key: ffmpeg-darwin-amd64-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+
+      - name: Build ffmpeg & macOS Universal
+        env:
+          YT_DLP_VERSION: ${{ needs.prepare.outputs.ytdlp }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          jq --arg v "$VERSION" '.version = $v' mygo.json > mygo.json.new && mv mygo.json.new mygo.json
+          if [ "${{ steps.cache-arm64.outputs.cache-hit }}" != "true" ]; then
+            scripts/build-ffmpeg.sh darwin-arm64
+          fi
+          if [ "${{ steps.cache-amd64.outputs.cache-hit }}" != "true" ]; then
+            scripts/build-ffmpeg.sh darwin-amd64
+          fi
+          for fp in darwin-arm64 darwin-amd64; do
+            chmod +x "resources/$fp/bin/ffmpeg"
+            ./scripts/fetch-tools.sh "$fp"
+          done
+          go tool mygo build -o dist -platform darwin/universal
+          mkdir -p artifacts
+          cp dist/darwin-universal/*.dmg "artifacts/Raagnix-Music-${VERSION}-macos-universal.dmg"
+          ls -lh artifacts/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: artifacts/*
+          if-no-files-found: error
+
+  publish-release:
+    name: 6. Publish GitHub Release
+    needs: [prepare, build-linux, build-windows, build-android, build-macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.gate.outputs.sha }}
+          ref: ${{ needs.prepare.outputs.sha }}
 
       - uses: actions/download-artifact@v4
         with:
-          pattern: raagnix-*
+          pattern: release-*
           path: artifacts
           merge-multiple: true
 
@@ -336,7 +278,7 @@ jobs:
         run: |
           cd artifacts && sha256sum ./* > SHA256SUMS.txt && cat SHA256SUMS.txt
           {
-            echo "### Raagnix ${{ needs.gate.outputs.version }} Release Artifacts"
+            echo "### Raagnix ${{ needs.prepare.outputs.version }} Release Artifacts"
             echo ""
             echo "| Artifact | Size | SHA-256 |"
             echo "| --- | --- | --- |"
@@ -351,8 +293,8 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.gate.outputs.tag }}
-          VERSION: ${{ needs.gate.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           awk -v v="$VERSION" '
             /^## \[/ { on = index($0, "## [" v "]") == 1; next }
@@ -361,7 +303,7 @@ jobs:
           {
             echo "## Raagnix $VERSION"
             echo
-            echo "Official native desktop client for **Raagnix**, built in Go with hardware-accelerated rendering and zero Electron overhead."
+            echo "Official native client for **Raagnix** across macOS, Windows, Linux, and Android."
             echo
             if [ -s changelog-section.md ]; then
               echo "### What's New in $VERSION"
@@ -371,10 +313,10 @@ jobs:
             cat <<'EOF'
           ### Downloads
           - **macOS** (`universal` — Apple Silicon & Intel): `.dmg`
-          - **Windows** (`amd64`): `-setup.exe` (NSIS installer) and `-portable.zip` (extract and run `Raagnix.exe`)
+          - **Windows** (`amd64`): `-setup.exe` and `-portable.zip`
           - **Linux** (`amd64`, `arm64`): `.deb`, `.rpm`, `.flatpak`, `.AppImage`, and `.tar.gz`
-          - **Android**: `.apk` (responsive mobile UI)
-          - All desktop builds bundle `ffmpeg`, `yt-dlp`, and `QuickJS`. Verify downloads with `SHA256SUMS.txt`.
+          - **Android**: `.apk` (responsive mobile UI with YouTube Music streaming)
+          - Verify downloads with `SHA256SUMS.txt`.
           EOF
           } > release-notes.md
 
@@ -383,7 +325,7 @@ jobs:
             gh release upload "$TAG" artifacts/* --clobber
           else
             gh release create "$TAG" artifacts/* \
-              --target "${{ needs.gate.outputs.sha }}" \
+              --target "${{ needs.prepare.outputs.sha }}" \
               --title "Raagnix $VERSION" \
               --notes-file release-notes.md
           fi

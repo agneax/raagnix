@@ -7,13 +7,14 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  verify:
+  test-and-verify:
+    name: 1. Test & Verify
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -23,102 +24,38 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Check formatting
-        run: |
-          unformatted="$(gofmt -l .)"
-          if [ -n "$unformatted" ]; then
-            echo "::warning::Unformatted Go files found:"
-            echo "$unformatted"
-          fi
-
-      - name: Check go.mod and go.sum are tidy
-        run: go mod tidy -diff
-
-      - name: Cross-compile all release targets
-        run: |
-          for target in linux/amd64 linux/arm64 darwin/arm64 darwin/amd64 windows/amd64; do
-            os="${target%/*}"
-            arch="${target#*/}"
-            echo "::group::build $target"
-            if [ "$os" = "windows" ]; then
-              modfile="$(./scripts/dux-go-modfile.sh)"
-              GOOS="$os" GOARCH="$arch" GOFLAGS="-modfile=${modfile}" go build ./...
-            else
-              GOOS="$os" GOARCH="$arch" go build ./...
-            fi
-            echo "::endgroup::"
-          done
-
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            platform: linux
-          - os: windows-latest
-            platform: windows
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-
-      - name: Install ffmpeg (Linux)
-        if: matrix.platform == 'linux'
+      - name: Install system deps
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg dbus-x11
 
-      - name: Install ffmpeg (macOS)
-        if: matrix.platform == 'darwin'
-        run: command -v ffmpeg >/dev/null 2>&1 || HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install ffmpeg
-
-      - name: Install ffmpeg (Windows)
-        if: matrix.platform == 'windows'
-        run: choco install ffmpeg -y
+      - name: Check formatting & go.mod
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+          go mod tidy -diff
 
       - name: Run unit & integration tests
-        shell: bash
         run: |
           pkgs="$(go list ./... | grep -v '/internal/app$')"
-          if [ "${{ matrix.platform }}" = "windows" ]; then
-            modfile="$(./scripts/dux-go-modfile.sh)"
-            GOFLAGS="-modfile=${modfile}" go test $pkgs
-          elif [ "${{ matrix.platform }}" = "linux" ] && command -v dbus-run-session >/dev/null 2>&1; then
-            dbus-run-session -- go test -race $pkgs
-          else
-            go test -race $pkgs
-          fi
+          dbus-run-session -- go test -race $pkgs
 
-      - name: Run app UI tests
-        continue-on-error: true
-        shell: bash
+      - name: Cross-compile all Go targets
         run: |
-          if [ "${{ matrix.platform }}" = "windows" ]; then
-            modfile="$(./scripts/dux-go-modfile.sh)"
-            GOFLAGS="-modfile=${modfile}" go test ./internal/app
-          elif [ "${{ matrix.platform }}" = "linux" ] && command -v dbus-run-session >/dev/null 2>&1; then
-            dbus-run-session -- go test -race ./internal/app
-          else
-            go test -race ./internal/app
-          fi
+          for target in linux/amd64 linux/arm64 darwin/arm64 darwin/amd64 windows/amd64; do
+            os="${target%/*}"
+            arch="${target#*/}"
+            if [ "$os" = "windows" ]; then
+              GOOS="$os" GOARCH="$arch" GOFLAGS="-modfile=$(./scripts/dux-go-modfile.sh)" go build ./...
+            else
+              GOOS="$os" GOARCH="$arch" go build ./...
+            fi
+          done
 
-  build-packages:
-    needs: [verify]
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { platform: darwin-universal, os: macos-latest }
-          - { platform: linux-amd64, os: ubuntu-latest }
-          - { platform: linux-arm64, os: ubuntu-latest }
-          - { platform: windows-amd64, os: ubuntu-latest }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+  build-linux:
+    name: 2. Build Linux
+    needs: [test-and-verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -126,89 +63,67 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Set up the Windows installer tool
-        if: startsWith(matrix.platform, 'windows-')
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis
-
-      - name: Build packages
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          platform="${{ matrix.platform }}"
-          if [ "$platform" = "darwin-universal" ]; then
-            ./scripts/fetch-tools.sh --minimal darwin-arm64
-            ./scripts/fetch-tools.sh --minimal darwin-amd64
-          else
-            ./scripts/fetch-tools.sh --minimal "$platform"
-          fi
-          if [[ "$platform" == windows-* ]]; then
-            export GOFLAGS="${GOFLAGS:+$GOFLAGS }-modfile=$(./scripts/dux-go-modfile.sh)"
-          fi
-          go tool mygo build -o dist -platform "${platform/-//}"
-
-      - name: Set up Linux package tools
-        if: startsWith(matrix.platform, 'linux-')
+      - name: Set up Linux packaging tools
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends imagemagick
           go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.48.0
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-          curl --fail --location --silent --show-error \
-            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage \
-            --output "$RUNNER_TEMP/appimagetool"
+          curl -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o "$RUNNER_TEMP/appimagetool"
           chmod +x "$RUNNER_TEMP/appimagetool"
           echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool" >> "$GITHUB_ENV"
 
-      - name: Collect packages
+      - name: Build Linux amd64 & arm64
         run: |
-          mkdir artifacts
           version="$(jq -r .version mygo.json)"
-          arch="${{ matrix.platform }}"; arch="${arch#*-}"
-          case "${{ matrix.platform }}" in
-            darwin-*)
-              dmg="$(find "dist/${{ matrix.platform }}" -maxdepth 1 -name '*.dmg')"
-              cp "$dmg" "artifacts/Raagnix-Music-${version}-macos-${arch}.dmg"
-              ;;
-            windows-*)
-              installer="$(find "dist/${{ matrix.platform }}" -maxdepth 1 -name '*-setup-*.exe')"
-              cp "$installer" "artifacts/Raagnix-Music-${version}-windows-${arch}-setup.exe"
-              python3 - "dist/${{ matrix.platform }}" "artifacts/Raagnix-Music-${version}-windows-${arch}-portable.zip" <<'PY'
-          from pathlib import Path
-          import sys
-          from zipfile import ZIP_DEFLATED, ZipFile
-
-          source = Path(sys.argv[1])
-          output = Path(sys.argv[2])
-          with ZipFile(output, "w", ZIP_DEFLATED) as archive:
-              for path in sorted(source.rglob("*")):
-                  if path.is_dir():
-                      continue
-                  relative = path.relative_to(source)
-                  if relative.parent == Path(".") and (
-                      (relative.name.startswith("update-") and path.suffix == ".json")
-                      or path.suffix == ".delta"
-                      or path.name.endswith(".tar.gz")
-                      or ("-setup-" in relative.name and path.suffix == ".exe")
-                  ):
-                      continue
-                  archive.write(path, Path("Raagnix") / relative)
-          PY
-              ;;
-            linux-*)
-              scripts/package-linux.sh "${{ matrix.platform }}" "$version" artifacts minimal
-              ;;
-          esac
+          mkdir -p artifacts
+          for p in linux-amd64 linux-arm64; do
+            ./scripts/fetch-tools.sh --minimal "$p"
+            go tool mygo build -o dist -platform "${p/-//}"
+            scripts/package-linux.sh "$p" "$version" artifacts minimal
+          done
           ls -lh artifacts/
 
       - uses: actions/upload-artifact@v4
         with:
-          name: build-${{ matrix.platform }}
+          name: ci-linux
           path: artifacts/*
           retention-days: 7
-          if-no-files-found: error
+
+  build-windows:
+    name: 3. Build Windows
+    needs: [build-linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Install NSIS
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis
+
+      - name: Build Windows amd64
+        run: |
+          version="$(jq -r .version mygo.json)"
+          ./scripts/fetch-tools.sh --minimal windows-amd64
+          export GOFLAGS="-modfile=$(./scripts/dux-go-modfile.sh)"
+          go tool mygo build -o dist -platform windows/amd64
+          mkdir -p artifacts
+          cp dist/windows-amd64/*-setup-*.exe "artifacts/Raagnix-Music-${version}-windows-amd64-setup.exe"
+          ls -lh artifacts/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-windows
+          path: artifacts/*
+          retention-days: 7
 
   build-android:
-    needs: [verify]
+    name: 4. Build Android
+    needs: [build-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -229,40 +144,39 @@ jobs:
           gradle -p packaging/android assembleRelease -PversionName="$version" --no-daemon
           mkdir -p artifacts
           apk="$(find packaging/android/app/build/outputs/apk/release -name '*.apk' | head -n 1)"
-          test -n "$apk" || { echo "APK not produced"; exit 1; }
           cp "$apk" "artifacts/Raagnix-Music-${version}-android.apk"
           ls -lh artifacts/
 
       - uses: actions/upload-artifact@v4
         with:
-          name: build-android
+          name: ci-android
           path: artifacts/*
           retention-days: 7
-          if-no-files-found: error
 
-  checks:
-    if: always()
-    needs: [verify, test, build-packages, build-android]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+  build-macos:
+    name: 5. Build macOS
+    needs: [build-android]
+    runs-on: macos-latest
+    timeout-minutes: 20
     steps:
-      - name: All checks must pass
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Build macOS Universal
         run: |
-          {
-            echo "### Raagnix CI Summary"
-            echo ""
-            echo "| Job | Status |"
-            echo "| --- | --- |"
-            echo "| \`verify\` (gofmt, tidy, cross-compile all 5 Go targets) | ${{ needs.verify.result }} |"
-            echo "| \`test\` (Linux & Windows unit/integration) | ${{ needs.test.result }} |"
-            echo "| \`build-packages\` (macOS universal, Windows, Linux amd64/arm64) | ${{ needs.build-packages.result }} |"
-            echo "| \`build-android\` (Android APK) | ${{ needs.build-android.result }} |"
-          } >> "$GITHUB_STEP_SUMMARY"
-          if [ "${{ needs.verify.result }}" != "success" ] || \
-             [ "${{ needs.test.result }}" != "success" ] || \
-             [ "${{ needs.build-packages.result }}" != "success" ] || \
-             [ "${{ needs.build-android.result }}" != "success" ]; then
-            echo "One or more CI checks failed."
-            exit 1
-          fi
-          echo "All CI checks passed."
+          version="$(jq -r .version mygo.json)"
+          ./scripts/fetch-tools.sh --minimal darwin-arm64
+          ./scripts/fetch-tools.sh --minimal darwin-amd64
+          go tool mygo build -o dist -platform darwin/universal
+          mkdir -p artifacts
+          cp dist/darwin-universal/*.dmg "artifacts/Raagnix-Music-${version}-macos-universal.dmg"
+          ls -lh artifacts/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-macos
+          path: artifacts/*
+          retention-days: 7

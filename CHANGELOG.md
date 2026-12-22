@@ -2,6 +2,12 @@
 
 All notable changes to **Raagnix** are documented in this file.
 
+## [1.2.5] - 2026-12-22
+
+### Fixed
+- **Android Build**: Removed unused `androidx.annotation.OptIn` import so `Media3 ExoPlayer` compiles cleanly.
+- **PC Rounded Panels**: Made the desktop navigation rail (`24px` radius), main content sheet (`28px` radius), and floating player bar (`22px` radius) visibly rounded across Linux, Windows, and macOS.
+
 ## [1.2.4] - 2026-12-22
 
 ### Changed

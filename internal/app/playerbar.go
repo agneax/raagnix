@@ -1,7 +1,6 @@
 package app
 
 import (
-	"runtime"
 	"strconv"
 	"time"
 
@@ -402,18 +401,20 @@ func (a *app) playerBar(c *ui.Context) {
 	compact := w < 720
 	height := float32(playerHeight)
 	bottom := float32(0)
+	left, right := float32(0), float32(0)
 	padV, padH := float32(12), float32(22)
 	if mobile {
 		height, bottom, padV, padH = mobilePlayerHeight, bottomNavHeight, 8, 14
-	}
-	bar := ui.Row(c.Key("player")).Absolute().Left(0).Right(0).Bottom(bottom).
-		Height(height).Padding(padV, padH, padV, padH).Gap(16).AlignItems(ui.Center).
-		Background(sc.SurfaceContainerHighest).
-		BorderWidth(1, 0, 0, 0).BorderColor(sc.OutlineVariant.Alpha(0.25))
-	if mobile || runtime.GOOS == "linux" {
-		bar.Radius(0)
 	} else {
-		bar.Radius(20)
+		height, bottom, left, right = 82, 10, 10, 10
+	}
+	bar := ui.Row(c.Key("player")).Absolute().Left(left).Right(right).Bottom(bottom).
+		Height(height).Padding(padV, padH, padV, padH).Gap(16).AlignItems(ui.Center).
+		Background(sc.SurfaceContainerHighest)
+	if mobile {
+		bar.Radius(0).BorderWidth(1, 0, 0, 0).BorderColor(sc.OutlineVariant.Alpha(0.25))
+	} else {
+		bar.Radius(22).Clip().Border(1, sc.OutlineVariant.Alpha(0.28))
 	}
 	slide := m3.SpatialDefault.Motion()
 	slide.Enter = &ui.Motion{Y: 48}

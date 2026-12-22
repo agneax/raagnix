@@ -66,7 +66,6 @@ func Run() {
 			TitleBarStyle:     mygo.TitleBarHidden,
 			HideWindowButtons: runtime.GOOS != "darwin",
 			CornerRadius:      24,
-			Transparent:       runtime.GOOS == "linux",
 			Content:           ui.View(a.frame),
 		})}
 		a.desktop.setWindowIcon()

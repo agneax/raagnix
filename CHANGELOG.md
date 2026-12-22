@@ -2,6 +2,14 @@
 
 All notable changes to **Raagnix** are documented in this file.
 
+## [1.2.4] - 2026-12-22
+
+### Changed
+- **New App Icon**: Redesigned the rounded-square SVG icon (`assets/icon.svg`, `resources/icon.svg`) with a dark obsidian-ember base, glowing ember ring, and white music note across Linux, Windows, macOS (`AppIcon.icns`), and Android adaptive/mipmap icons.
+- **Android Playback (Media3 ExoPlayer)**: Switched Android audio playback to `androidx.media3:media3-exoplayer:1.5.0` to natively support YouTube's fragmented `ftypdash` (`audio/mp4`) and `audio/webm` streams.
+- **Android Status Bar Fix**: Enabled `fitsSystemWindows` and `windowOptOutEdgeToEdgeEnforcement` so the mobile UI never overlaps the Android status bar.
+- **PC Window Corners**: Fixed Linux X11 window corner rendering so GTK native rounded corners render cleanly without black corner artifacts.
+
 ## [1.2.3] - 2026-12-22
 
 ### Fixed

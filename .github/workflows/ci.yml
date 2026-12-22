@@ -92,7 +92,7 @@ jobs:
 
   build-windows:
     name: 3. Build Windows
-    needs: [build-linux]
+    needs: [test-and-verify]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -123,7 +123,7 @@ jobs:
 
   build-android:
     name: 4. Build Android
-    needs: [build-windows]
+    needs: [test-and-verify]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -155,7 +155,7 @@ jobs:
 
   build-macos:
     name: 5. Build macOS
-    needs: [build-android]
+    needs: [test-and-verify]
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
@@ -180,3 +180,30 @@ jobs:
           name: ci-macos
           path: artifacts/*
           retention-days: 7
+
+  summary:
+    name: 6. CI Summary
+    if: always()
+    needs: [test-and-verify, build-linux, build-windows, build-android, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish summary
+        run: |
+          {
+            echo "### Raagnix CI Pipeline"
+            echo ""
+            echo "| Stage | Status |"
+            echo "| --- | --- |"
+            echo "| 1. Test & Verify | ${{ needs.test-and-verify.result }} |"
+            echo "| 2. Build Linux (amd64 & arm64) | ${{ needs.build-linux.result }} |"
+            echo "| 3. Build Windows (amd64) | ${{ needs.build-windows.result }} |"
+            echo "| 4. Build Android (APK) | ${{ needs.build-android.result }} |"
+            echo "| 5. Build macOS (Universal) | ${{ needs.build-macos.result }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ needs.test-and-verify.result }}" != "success" ] || \
+             [ "${{ needs.build-linux.result }}" != "success" ] || \
+             [ "${{ needs.build-windows.result }}" != "success" ] || \
+             [ "${{ needs.build-android.result }}" != "success" ] || \
+             [ "${{ needs.build-macos.result }}" != "success" ]; then
+            exit 1
+          fi

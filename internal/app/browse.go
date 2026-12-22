@@ -13,15 +13,16 @@ import (
 )
 
 const (
-	cardWidth     = 176
-	cardArt       = cardWidth
-	cardWideWidth = 300
-	cardWideArtH  = 160
-	cardGap       = 12
-	shelfGap      = 12
-	columnWidth   = 392
-	minTopColumn  = 340
-	rowHeight     = 64
+	cardWidth       = 176
+	mobileCardWidth = 148
+	cardArt         = cardWidth
+	cardWideWidth   = 300
+	cardWideArtH    = 160
+	cardGap         = 12
+	shelfGap        = 12
+	columnWidth     = 392
+	minTopColumn    = 340
+	rowHeight       = 64
 )
 
 func (a *app) pageList(c *ui.Context) {
@@ -53,7 +54,7 @@ func (a *app) pageList(c *ui.Context) {
 	}
 	list := ui.List(c, a.list, len(rows), func(i int) {
 		a.rowView(c, rows, i)
-	}).Grow(1).Padding(0, 0, a.clearance()).TrackScroll(a.page.scroll).HandleInput(a.pullScroll)
+	}).Grow(1).Padding(0, 0, a.viewClearance(c)).TrackScroll(a.page.scroll).HandleInput(a.pullScroll)
 	r, _ := a.route()
 	a.listWidthLastFrame = list.Bounds().W
 	first, _ := a.list.Visible()
@@ -207,6 +208,9 @@ func (a *app) shelfScroll(c *ui.Context) func(ev ui.InputEvent) bool {
 func (a *app) cardShelf(c *ui.Context, r row) {
 	const gap = shelfGap
 	cWidth := float32(cardWidth)
+	if isMobile(c) {
+		cWidth = float32(mobileCardWidth)
+	}
 	if isWideShelf(r.items) {
 		cWidth = float32(cardWideWidth)
 	}
@@ -489,8 +493,11 @@ func (a *app) card(c *ui.Context, item youtube.MusicItem, view cardView, queue [
 	kind := view.kind
 	key := view.key
 	curCardWidth := float32(cardWidth)
-	curArtWidth := float32(cardArt - 24)
-	curArtHeight := float32(cardArt - 24)
+	if isMobile(c) {
+		curCardWidth = float32(mobileCardWidth)
+	}
+	curArtWidth := curCardWidth - 24
+	curArtHeight := curCardWidth - 24
 	if item.IsWide() {
 		curCardWidth = float32(cardWideWidth)
 		curArtWidth = float32(cardWideWidth - 24)

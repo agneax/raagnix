@@ -200,3 +200,49 @@ func abs32(x float32) float32 {
 	}
 	return x
 }
+
+// BottomBar renders a compact horizontal navigation bar for narrow/mobile viewports.
+func BottomBar(c *ui.Context, spec RailSpec) string {
+	sc := Of(c).Scheme
+	var selectedItem string
+	bar := ui.Row(c.Key("m3-bottom-bar")).Absolute().Left(0).Right(0).Bottom(0).Height(64).
+		Padding(6, 6).Gap(2).AlignItems(ui.Center).
+		Background(sc.SurfaceContainerLow).
+		BorderWidth(1, 0, 0, 0).BorderColor(sc.OutlineVariant.Alpha(0.25))
+	bar.Children(func() {
+		all := make([]NavItem, 0, len(spec.Items)+len(spec.Footer))
+		all = append(all, spec.Items...)
+		all = append(all, spec.Footer...)
+		for _, item := range all {
+			selected := item.ID == spec.Selected
+			icon := item.Icon
+			if selected && item.Selected != nil {
+				icon = item.Selected
+			}
+			iconColor, labelColor := sc.OnSurfaceVariant, sc.OnSurfaceVariant
+			if selected {
+				iconColor, labelColor = sc.OnPrimary, sc.Primary
+			}
+			b := ui.ButtonBase(c.Key("bottom-" + item.ID))
+			b.Column().Grow(1).Basis(0).Height(52).Radius(12).Center().Gap(3).
+				Cursor(ui.CursorPointer).Label(item.Label).
+				Background(StateFill(ui.Transparent, sc.OnSurface, b.Hovered() && !selected, b.Pressed(), b.FocusVisible()))
+			b.Children(func() {
+				pill := ui.Row(c).Width(48).Height(28).Radius(12).Center()
+				if selected {
+					hue, chroma := HueOf(sc.Primary)
+					end := (Palette{Hue: hue + 30, Chroma: max(chroma, 0.12)}).Tone(58)
+					pill.LinearGradient(ui.LinearGradient{From: sc.Primary, To: end, Angle: 160, Oklab: true})
+				}
+				pill.Children(func() {
+					ui.Icon(c, icon).FontSize(20).TextColor(iconColor)
+				})
+				LabelSmall.Style(ui.Text(c, item.Label), selected).TextColor(labelColor).SingleLine()
+			})
+			if b.Clicked() {
+				selectedItem = item.ID
+			}
+		}
+	})
+	return selectedItem
+}

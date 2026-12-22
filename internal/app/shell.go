@@ -15,15 +15,23 @@ import (
 )
 
 const (
-	playerHeight      = 92
-	playerGutter      = 16
-	sheetInset        = 8
-	pageGutter        = 24
-	detailCompactSlot = 300
-	plainHeadingInset = 8
-	topbarBackButton  = 40
-	topbarLeftBlock   = topbarBackButton + 16 + detailCompactSlot
+	playerHeight       = 92
+	mobilePlayerHeight = 76
+	bottomNavHeight    = 64
+	mobileBreakpoint   = 700
+	playerGutter       = 16
+	sheetInset         = 8
+	pageGutter         = 24
+	detailCompactSlot  = 300
+	plainHeadingInset  = 8
+	topbarBackButton   = 40
+	topbarLeftBlock    = topbarBackButton + 16 + detailCompactSlot
 )
+
+func isMobile(c *ui.Context) bool {
+	w, _ := c.Size()
+	return w > 0 && w < mobileBreakpoint
+}
 
 func (a *app) view(c *ui.Context) {
 	a.beginArtFrame()
@@ -52,14 +60,20 @@ func (a *app) view(c *ui.Context) {
 		a.notice, a.noticeHelp, a.noticePremium = "", false, false
 	}
 	bar := c.TitleBar()
+	mobile := isMobile(c)
 	shell := ui.Row(c).Fill().AlignItems(ui.Stretch)
 	shell.Children(func() {
-		a.rail(c, bar)
-		ui.Box(c).Width(1).FillHeight().Background(sc.OutlineVariant.Alpha(0.35)).Shrink(0)
+		if !mobile {
+			a.rail(c, bar)
+			ui.Box(c).Width(1).FillHeight().Background(sc.OutlineVariant.Alpha(0.35)).Shrink(0)
+		}
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 			a.sheet(c, bar)
 		})
 	})
+	if mobile {
+		a.bottomNav(c)
+	}
 	a.reserveSpaceForPlayback(shell)
 	if a.fullScreen.open && a.current.VideoID != "" {
 		a.fullScreenView(c)
@@ -95,7 +109,7 @@ func (a *app) navigate(id routeID) { a.router.Push(routeByID(id).path("")) }
 
 func navID(id routeID) string { return routeByID(id).path("") }
 
-func (a *app) rail(c *ui.Context, bar ui.TitleBar) {
+func (a *app) railItemsAndSelection() ([]m3.NavItem, []m3.NavItem, string) {
 	items, footer := a.railItems[:0], a.railFooter[:0]
 	for i := range routes {
 		r := &routes[i]
@@ -125,6 +139,27 @@ func (a *app) rail(c *ui.Context, bar ui.TitleBar) {
 	if r.nav != routeNotFound {
 		selected = navID(r.nav)
 	}
+	return items, footer, selected
+}
+
+func (a *app) bottomNav(c *ui.Context) {
+	items, footer, selected := a.railItemsAndSelection()
+	r, _ := a.route()
+	picked := m3.BottomBar(c, m3.RailSpec{
+		Items:    items,
+		Footer:   footer,
+		Selected: selected,
+	})
+	if picked != "" && (picked != selected || r.path("") != picked) {
+		a.router.Push(picked)
+	} else if picked != "" && a.nowPlaying.open && !a.nowPlaying.closing {
+		a.nowPlaying.closing = true
+	}
+}
+
+func (a *app) rail(c *ui.Context, bar ui.TitleBar) {
+	items, footer, selected := a.railItemsAndSelection()
+	r, _ := a.route()
 	topInset := float32(0)
 	if bar.Left > 0 {
 		topInset = bar.Height
@@ -155,25 +190,35 @@ const sheetCorner = sheetInset + m3.ExtraLarge*continuousCornerReach
 func (a *app) sheet(c *ui.Context, bar ui.TitleBar) {
 	sc := m3.Of(c).Scheme
 	tint := sc.SurfaceContainerLow
+	mobile := isMobile(c)
+	inset := float32(sheetInset)
 	top := float32(sheetInset)
+	radius := m3.ExtraLarge
+	if mobile {
+		inset, top, radius = 0, 0, 0
+	}
 	if bar.Right > 0 {
 		top = max(top, bar.Height)
 	}
-	ui.Box(c).Absolute().Top(0).Left(0).Right(0).Height(top).Background(tint).DragWindow()
-	ui.Box(c).Absolute().Top(0).Right(0).Bottom(0).Width(sheetInset).Background(tint)
-	ui.Box(c).Absolute().Bottom(0).Left(0).Right(0).Height(sheetInset).Background(tint)
-	ui.Box(c).Absolute().Top(0).Left(0).Size(sheetCorner, sheetCorner).Background(tint)
-	ui.Box(c).Absolute().Top(0).Right(0).Size(sheetCorner, sheetCorner).Background(tint)
-	ui.Box(c).Absolute().Bottom(0).Left(0).Size(sheetCorner, sheetCorner).Background(tint)
-	ui.Box(c).Absolute().Bottom(0).Right(0).Size(sheetCorner, sheetCorner).Background(tint)
-	sheet := ui.Column(c.Key("sheet")).Absolute().Top(top).Left(0).Right(sheetInset).Bottom(sheetInset).
-		Radius(m3.ExtraLarge)
+	if !mobile {
+		ui.Box(c).Absolute().Top(0).Left(0).Right(0).Height(top).Background(tint).DragWindow()
+		ui.Box(c).Absolute().Top(0).Right(0).Bottom(0).Width(inset).Background(tint)
+		ui.Box(c).Absolute().Bottom(0).Left(0).Right(0).Height(inset).Background(tint)
+		ui.Box(c).Absolute().Top(0).Left(0).Size(sheetCorner, sheetCorner).Background(tint)
+		ui.Box(c).Absolute().Top(0).Right(0).Size(sheetCorner, sheetCorner).Background(tint)
+		ui.Box(c).Absolute().Bottom(0).Left(0).Size(sheetCorner, sheetCorner).Background(tint)
+		ui.Box(c).Absolute().Bottom(0).Right(0).Size(sheetCorner, sheetCorner).Background(tint)
+	}
+	sheet := ui.Column(c.Key("sheet")).Absolute().Top(top).Left(0).Right(inset).Bottom(inset).
+		Radius(radius)
 	if !a.nowPlaying.open || a.nowPlaying.closing {
 		sheet.Background(sc.Surface)
 		a.attachAurora(c, sheet, false)
 	}
 	sheet.Children(func() {
-		defer sheetCorners(c, tint)
+		if !mobile {
+			defer sheetCorners(c, tint)
+		}
 		if a.nowPlaying.open {
 			if a.nowPlaying.closing {
 				a.sheetContents(c)
@@ -296,6 +341,16 @@ func (a *app) clearance() float32 {
 	return playerHeight + 16
 }
 
+func (a *app) viewClearance(c *ui.Context) float32 {
+	if isMobile(c) {
+		if a.current.VideoID == "" {
+			return bottomNavHeight + 16
+		}
+		return bottomNavHeight + mobilePlayerHeight + 16
+	}
+	return a.clearance()
+}
+
 func (a *app) topBar(c *ui.Context) {
 	sc := m3.Of(c).Scheme
 	r, _ := a.route()
@@ -325,10 +380,16 @@ func (a *app) topBar(c *ui.Context) {
 	}
 	compact := m3.Animate(topbar, "compact-header", compactTarget, m3.EffectsSlow)
 	topbar.Children(func() {
+		mobile := isMobile(c)
 		left := ui.Row(c).Gap(16).AlignItems(ui.Center)
-		if back && r.target == youtube.TargetPodcast {
+		switch {
+		case back && r.target == youtube.TargetPodcast:
 			left.Grow(1).MinWidth(0)
-		} else {
+		case mobile && !back:
+			left.Shrink(1).MinWidth(0)
+		case mobile:
+			left.Shrink(0)
+		default:
 			left.Width(topbarLeftBlock).Shrink(0)
 		}
 		left.Children(func() {

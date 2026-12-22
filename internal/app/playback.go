@@ -59,7 +59,7 @@ type playback struct {
 
 	suspendedWhilePlaying bool
 
-	resumeID        string
+	resumeID         string
 	episodes         []playstate.Episode
 	episodesHydrated map[string]bool
 	episodeProgress  *episodeProgressSync
@@ -636,7 +636,6 @@ func (a *app) pause() {
 	}
 	a.pauseLocal()
 }
-
 
 // A machine that suspends under playback tears down the audio device, and the song then needs a
 // manual restart (#69). Playing holds a keep-running request, the same one downloads use, so the

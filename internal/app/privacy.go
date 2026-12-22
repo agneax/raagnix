@@ -8,8 +8,8 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/agneax/raagnix/internal/sentry"
 	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/sentry"
 )
 
 var (

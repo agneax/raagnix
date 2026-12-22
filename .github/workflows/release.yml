@@ -52,8 +52,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { platform: darwin-arm64, os: macos-latest }
-          - { platform: darwin-amd64, os: macos-latest }
+          - { platform: darwin, os: macos-latest }
           - { platform: linux-amd64, os: ubuntu-latest }
           - { platform: linux-arm64, os: ubuntu-24.04-arm }
           - { platform: windows-amd64, os: ubuntu-latest }
@@ -65,9 +64,24 @@ jobs:
 
       - uses: actions/cache@v4
         id: cache
+        if: matrix.platform != 'darwin'
         with:
           path: resources/${{ matrix.platform }}
           key: ffmpeg-${{ matrix.platform }}-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+
+      - uses: actions/cache@v4
+        id: cache-darwin-arm64
+        if: matrix.platform == 'darwin'
+        with:
+          path: resources/darwin-arm64
+          key: ffmpeg-darwin-arm64-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+
+      - uses: actions/cache@v4
+        id: cache-darwin-amd64
+        if: matrix.platform == 'darwin'
+        with:
+          path: resources/darwin-amd64
+          key: ffmpeg-darwin-amd64-${{ hashFiles('scripts/build-ffmpeg.sh') }}
 
       - name: Build ffmpeg in Alpine
         if: startsWith(matrix.platform, 'linux-') && steps.cache.outputs.cache-hit != 'true'
@@ -84,24 +98,53 @@ jobs:
           sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 nasm xz-utils
           scripts/build-ffmpeg.sh "${{ matrix.platform }}"
 
-      - name: Build ffmpeg
-        if: startsWith(matrix.platform, 'darwin-') && steps.cache.outputs.cache-hit != 'true'
-        run: scripts/build-ffmpeg.sh "${{ matrix.platform }}"
+      - name: Build ffmpeg (macOS arm64 & amd64)
+        if: matrix.platform == 'darwin'
+        run: |
+          if [ "${{ steps.cache-darwin-arm64.outputs.cache-hit }}" != "true" ]; then
+            scripts/build-ffmpeg.sh darwin-arm64
+          fi
+          if [ "${{ steps.cache-darwin-amd64.outputs.cache-hit }}" != "true" ]; then
+            scripts/build-ffmpeg.sh darwin-amd64
+          fi
 
       - name: Check the build
         run: |
-          ffmpeg="resources/${{ matrix.platform }}/bin/ffmpeg"
-          if [ "${{ matrix.platform }}" = windows-amd64 ]; then ffmpeg="$ffmpeg.exe"; fi
-          ls -la "$ffmpeg"
-          if [ "${{ matrix.platform }}" != darwin-amd64 ] && [ "${{ matrix.platform }}" != windows-amd64 ]; then
-            "$ffmpeg" -hide_banner -protocols | grep -x '  https'
-            "$ffmpeg" -hide_banner -decoders | grep -E ' (opus|aac) '
+          if [ "${{ matrix.platform }}" = "darwin" ]; then
+            ls -la resources/darwin-arm64/bin/ffmpeg resources/darwin-amd64/bin/ffmpeg
+            resources/darwin-arm64/bin/ffmpeg -hide_banner -protocols | grep -x '  https'
+            resources/darwin-arm64/bin/ffmpeg -hide_banner -decoders | grep -E ' (opus|aac) '
+          else
+            ffmpeg="resources/${{ matrix.platform }}/bin/ffmpeg"
+            if [ "${{ matrix.platform }}" = windows-amd64 ]; then ffmpeg="$ffmpeg.exe"; fi
+            ls -la "$ffmpeg"
+            if [ "${{ matrix.platform }}" != windows-amd64 ]; then
+              "$ffmpeg" -hide_banner -protocols | grep -x '  https'
+              "$ffmpeg" -hide_banner -decoders | grep -E ' (opus|aac) '
+            fi
           fi
 
       - uses: actions/upload-artifact@v4
+        if: matrix.platform != 'darwin'
         with:
           name: ffmpeg-${{ matrix.platform }}
           path: resources/${{ matrix.platform }}
+          include-hidden-files: true
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.platform == 'darwin'
+        with:
+          name: ffmpeg-darwin-arm64
+          path: resources/darwin-arm64
+          include-hidden-files: true
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.platform == 'darwin'
+        with:
+          name: ffmpeg-darwin-amd64
+          path: resources/darwin-amd64
           include-hidden-files: true
           if-no-files-found: error
 
@@ -247,7 +290,7 @@ jobs:
         with:
           ref: ${{ needs.gate.outputs.sha }}
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -289,8 +332,21 @@ jobs:
           path: artifacts
           merge-multiple: true
 
-      - name: Checksums
-        run: cd artifacts && sha256sum ./* > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Checksums & Summary
+        run: |
+          cd artifacts && sha256sum ./* > SHA256SUMS.txt && cat SHA256SUMS.txt
+          {
+            echo "### Raagnix ${{ needs.gate.outputs.version }} Release Artifacts"
+            echo ""
+            echo "| Artifact | Size | SHA-256 |"
+            echo "| --- | --- | --- |"
+            while read -r sum file; do
+              name="${file#./}"
+              [ "$name" = "SHA256SUMS.txt" ] && continue
+              size="$(du -h "$name" | cut -f1)"
+              echo "| \`$name\` | $size | \`$sum\` |"
+            done < SHA256SUMS.txt
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish
         env:

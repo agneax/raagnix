@@ -12,8 +12,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/agneax/raagnix/internal/offline"
 	"github.com/agneax/raagnix/internal/m3"
+	"github.com/agneax/raagnix/internal/offline"
 	"github.com/agneax/raagnix/internal/youtube"
 )
 

@@ -10,9 +10,9 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/agneax/raagnix/internal/ytdlp"
 	"github.com/agneax/raagnix/internal/m3"
 	"github.com/agneax/raagnix/internal/player"
+	"github.com/agneax/raagnix/internal/ytdlp"
 )
 
 type resolveTrace struct {

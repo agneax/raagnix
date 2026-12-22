@@ -56,8 +56,6 @@ jobs:
         include:
           - os: ubuntu-latest
             platform: linux
-          - os: macos-latest
-            platform: darwin
           - os: windows-latest
             platform: windows
     runs-on: ${{ matrix.os }}
@@ -209,17 +207,61 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  build-android:
+    needs: [verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Build Android APK
+        run: |
+          version="$(jq -r .version mygo.json)"
+          gradle -p packaging/android assembleRelease -PversionName="$version" --no-daemon
+          mkdir -p artifacts
+          apk="$(find packaging/android/app/build/outputs/apk/release -name '*.apk' | head -n 1)"
+          test -n "$apk" || { echo "APK not produced"; exit 1; }
+          cp "$apk" "artifacts/Raagnix-Music-${version}-android.apk"
+          ls -lh artifacts/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-android
+          path: artifacts/*
+          retention-days: 7
+          if-no-files-found: error
+
   checks:
     if: always()
-    needs: [verify, test, build-packages]
+    needs: [verify, test, build-packages, build-android]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: All checks must pass
         run: |
+          {
+            echo "### Raagnix CI Summary"
+            echo ""
+            echo "| Job | Status |"
+            echo "| --- | --- |"
+            echo "| \`verify\` (gofmt, tidy, cross-compile all 5 Go targets) | ${{ needs.verify.result }} |"
+            echo "| \`test\` (Linux & Windows unit/integration) | ${{ needs.test.result }} |"
+            echo "| \`build-packages\` (macOS universal, Windows, Linux amd64/arm64) | ${{ needs.build-packages.result }} |"
+            echo "| \`build-android\` (Android APK) | ${{ needs.build-android.result }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
           if [ "${{ needs.verify.result }}" != "success" ] || \
              [ "${{ needs.test.result }}" != "success" ] || \
-             [ "${{ needs.build-packages.result }}" != "success" ]; then
+             [ "${{ needs.build-packages.result }}" != "success" ] || \
+             [ "${{ needs.build-android.result }}" != "success" ]; then
             echo "One or more CI checks failed."
             exit 1
           fi

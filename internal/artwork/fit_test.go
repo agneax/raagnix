@@ -6,8 +6,8 @@ import (
 	"image/draw"
 	"testing"
 
-	"github.com/egoist/mygo/ui"
 	"github.com/agneax/raagnix/internal/m3"
+	"github.com/egoist/mygo/ui"
 )
 
 func solid(w, h int) image.Image {

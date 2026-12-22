@@ -3,9 +3,9 @@ package app
 import (
 	"time"
 
-	"github.com/egoist/mygo/ui"
 	"github.com/agneax/raagnix/internal/fonts"
 	"github.com/agneax/raagnix/internal/m3"
+	"github.com/egoist/mygo/ui"
 )
 
 type themeState struct {

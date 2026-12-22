@@ -2,6 +2,11 @@
 
 All notable changes to **Raagnix** are documented in this file.
 
+## [1.2.6] - 2026-12-22
+
+### Fixed
+- **Mobile HD Cover Artwork**: Upgraded YouTube Music thumbnail URLs in the Android app to `640×640` (`w640-h640-l90-rj`) and `sddefault` so album art is crisp on high-DPI mobile displays.
+
 ## [1.2.5] - 2026-12-22
 
 ### Fixed

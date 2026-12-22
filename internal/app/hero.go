@@ -21,7 +21,14 @@ func (a *app) homeWelcome(c *ui.Context) {
 	if count == 1 {
 		trackLabel = "track"
 	}
-	ui.Column(c.Key("home-welcome-card")).FillWidth().MinHeight(300).Padding(34, 38, 32).Gap(12).Radius(34).Clip().
+	mobile := isMobile(c)
+	minH, padV, padH, rad := float32(300), float32(34), float32(38), float32(34)
+	titleRole := m3.DisplayMedium
+	if mobile {
+		minH, padV, padH, rad = 240, 22, 22, 26
+		titleRole = m3.DisplaySmall
+	}
+	ui.Column(c.Key("home-welcome-card")).FillWidth().MinHeight(minH).Padding(padV, padH, padV).Gap(12).Radius(rad).Clip().
 		Border(1, sc.OutlineVariant.Alpha(0.28)).
 		Gradient(sc.PrimaryContainer.Mix(sc.Surface, 0.12), sc.SurfaceContainerLow, 180).Children(func() {
 		orb := ui.Box(c.Key("home-welcome-orb")).Absolute().Fill().PassThrough()
@@ -49,7 +56,7 @@ func (a *app) homeWelcome(c *ui.Context) {
 			ui.Icon(c, m3.IconFire).FontSize(14).TextColor(sc.Primary)
 			m3.EmphasizedText(c, m3.LabelMedium, "NOW IGNITING").LetterSpacing(1.1).TextColor(eybText)
 		})
-		m3.EmphasizedText(c, m3.DisplayMedium, greeting(time.Now())+", Agni.").MaxLines(1).TextColor(sc.OnSurface)
+		m3.EmphasizedText(c, titleRole, greeting(time.Now())+", Agni.").MaxLines(1).TextColor(sc.OnSurface)
 		copy := "Your daily mix is warming up from your Home feed."
 		if count > 0 {
 			copy = "Your daily mix is warmed up — " + strconv.Itoa(count) + " " + trackLabel + " from your Home feed."

@@ -358,14 +358,55 @@ func (a *app) openPlayerLink(part youtube.BylinePart) {
 	a.openTarget(part.Target(), detail{title: part.Text})
 }
 
+func (a *app) compactTransport(c *ui.Context, size float32, gap float32) {
+	small := m3.IconButtonSpec{Size: m3.ExtraSmall32}
+	ui.Row(c).Gap(gap).AlignItems(ui.Center).Justify(ui.Center).Shrink(0).Children(func() {
+		spec := small
+		spec.Icon, spec.Label, spec.Key = m3.IconPrevious, "Previous", "previous"
+		if m3.IconButton(c, spec).Clicked() {
+			a.previous()
+		}
+		loading := a.loading()
+		playing := a.effectivePlaying() && !loading
+		icon, label := m3.IconPlay, "Play"
+		switch {
+		case loading:
+			label = "Loading"
+		case playing:
+			icon, label = m3.IconPause, "Pause"
+		}
+		btn := m3.IconButton(c, m3.IconButtonSpec{
+			Icon: icon, Label: label, Kind: m3.FilledIcon, Dimension: size, Selected: playing, Loading: loading, Key: "play-pause",
+		})
+		hue, chroma := m3.HueOf(m3.Of(c).Scheme.Primary)
+		end := (m3.Palette{Hue: hue + 30, Chroma: max(chroma, 0.12)}).Tone(58)
+		btn.LinearGradient(ui.LinearGradient{From: m3.Of(c).Scheme.Primary, To: end, Angle: 135, Oklab: true}).Radius(m3.Full)
+		if btn.Clicked() {
+			a.togglePlay()
+		}
+		spec = small
+		spec.Icon, spec.Label, spec.Key = m3.IconNext, "Next", "next"
+		if m3.IconButton(c, spec).Clicked() {
+			a.advance()
+		}
+	})
+}
+
 func (a *app) playerBar(c *ui.Context) {
 	sc := m3.Of(c).Scheme
 	w, _ := c.Size()
+	mobile := isMobile(c)
 	wide := w > 1180
 	roomy := w > 820
 	compact := w < 720
-	bar := ui.Row(c.Key("player")).Absolute().Left(0).Right(0).Bottom(0).
-		Height(playerHeight).Padding(12, 22, 12, 22).Gap(16).AlignItems(ui.Center).
+	height := float32(playerHeight)
+	bottom := float32(0)
+	padV, padH := float32(12), float32(22)
+	if mobile {
+		height, bottom, padV, padH = mobilePlayerHeight, bottomNavHeight, 8, 14
+	}
+	bar := ui.Row(c.Key("player")).Absolute().Left(0).Right(0).Bottom(bottom).
+		Height(height).Padding(padV, padH, padV, padH).Gap(16).AlignItems(ui.Center).
 		Radius(0).Background(sc.SurfaceContainerHighest).
 		BorderWidth(1, 0, 0, 0).BorderColor(sc.OutlineVariant.Alpha(0.25))
 	slide := m3.SpatialDefault.Motion()
@@ -393,6 +434,9 @@ func (a *app) playerBar(c *ui.Context) {
 			Background(m3.StateFill(ui.Transparent, sc.OnSurface, info.Hovered(), info.Pressed(), info.FocusVisible()))
 		info.Children(func() {
 			artSize := float32(48)
+			if mobile {
+				artSize = 44
+			}
 			a.playerArtwork(&a.playerCover, c, a.current.Thumbnail, playerArt, artSize, m3.Full, func() {
 				if a.current.IsVideo() {
 					m3.VideoBadge(c, artSize)
@@ -407,6 +451,11 @@ func (a *app) playerBar(c *ui.Context) {
 				a.nowPlaying.open, a.nowPlaying.closing = true, false
 				a.loadPanel()
 			}
+		}
+
+		if mobile {
+			a.compactTransport(c, 42, 4)
+			return
 		}
 
 		mid := ui.Column(c.Key("bar-mid")).AlignItems(ui.Center).Justify(ui.Center).Gap(2)

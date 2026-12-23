@@ -2,9 +2,8 @@ package fun.raagnix.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.Context;
 import android.graphics.Color;
-import android.media.AudioManager;
+import android.media.audiofx.Equalizer;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -33,23 +32,51 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
     private static final String BROWSER_UA =
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+    private static final String VISIONOS_UA =
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+    private static final String ANDROID_VR_UA =
+            "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip";
+    private static final String ANDROID_MUSIC_UA =
+            "com.google.android.apps.youtube.music/7.21.50 (Linux; U; Android 14) gzip";
+
+    private static final class ResolvedStream {
+        final String url;
+        final String userAgent;
+        final boolean isWeb;
+        final int attemptIndex;
+
+        ResolvedStream(String url, String userAgent, boolean isWeb, int attemptIndex) {
+            this.url = url;
+            this.userAgent = userAgent;
+            this.isWeb = isWeb;
+            this.attemptIndex = attemptIndex;
+        }
+    }
 
     private WebView webView;
     private ExoPlayer exoPlayer;
+    private Equalizer equalizer;
+    private boolean eqEnabled = false;
+    private final short[] eqBandLevels = new short[10];
+    private float currentSpeed = 1.0f;
     private final ExecutorService executor = Executors.newCachedThreadPool();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private volatile int currentPlayToken = 0;
     private volatile String cachedVisitorData = "";
+    private boolean progressScheduled = false;
 
     private final Runnable progressRunnable = new Runnable() {
         @Override
         public void run() {
+            progressScheduled = false;
             if (exoPlayer != null) {
                 try {
                     boolean playing = exoPlayer.isPlaying();
@@ -57,12 +84,26 @@ public class MainActivity extends Activity {
                     long rawDur = exoPlayer.getDuration();
                     double dur = rawDur > 0 && rawDur != C.TIME_UNSET ? rawDur / 1000.0 : 0;
                     evalJS("window.__onPlayerProgress && window.__onPlayerProgress(" + pos + "," + dur + "," + playing + ");");
+                    if (playing) {
+                        scheduleProgress();
+                    }
                 } catch (Exception ignored) {
                 }
             }
-            mainHandler.postDelayed(this, 500);
         }
     };
+
+    private void scheduleProgress() {
+        if (!progressScheduled) {
+            progressScheduled = true;
+            mainHandler.postDelayed(progressRunnable, 250);
+        }
+    }
+
+    private void stopProgress() {
+        progressScheduled = false;
+        mainHandler.removeCallbacks(progressRunnable);
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -89,7 +130,6 @@ public class MainActivity extends Activity {
 
         setContentView(webView);
         executor.execute(this::ensureVisitorData);
-        mainHandler.postDelayed(progressRunnable, 500);
     }
 
     private void evalJS(final String js) {
@@ -100,7 +140,36 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void releaseEqualizer() {
+        if (equalizer != null) {
+            try {
+                equalizer.release();
+            } catch (Throwable ignored) {
+            }
+            equalizer = null;
+        }
+    }
+
+    private void attachEqualizer(int audioSessionId) {
+        if (audioSessionId == C.AUDIO_SESSION_ID_UNSET || audioSessionId == 0) return;
+        releaseEqualizer();
+        try {
+            equalizer = new Equalizer(0, audioSessionId);
+            equalizer.setEnabled(eqEnabled);
+            short bands = equalizer.getNumberOfBands();
+            for (short i = 0; i < bands && i < eqBandLevels.length; i++) {
+                if (eqBandLevels[i] != 0) {
+                    equalizer.setBandLevel(i, eqBandLevels[i]);
+                }
+            }
+        } catch (Throwable ignored) {
+            equalizer = null;
+        }
+    }
+
     private void releasePlayer() {
+        stopProgress();
+        releaseEqualizer();
         if (exoPlayer != null) {
             try {
                 exoPlayer.release();
@@ -108,6 +177,20 @@ public class MainActivity extends Activity {
             }
             exoPlayer = null;
         }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (exoPlayer != null && exoPlayer.isPlaying()) {
+            scheduleProgress();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        stopProgress();
+        super.onStop();
     }
 
     @Override
@@ -129,7 +212,6 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        mainHandler.removeCallbacks(progressRunnable);
         releasePlayer();
         executor.shutdownNow();
         super.onDestroy();
@@ -159,7 +241,7 @@ public class MainActivity extends Activity {
                     conn.setRequestMethod("GET");
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(15000);
-                    conn.setRequestProperty("User-Agent", "Raagnix/1.2.4 (Android)");
+                    conn.setRequestProperty("User-Agent", "Raagnix/1.2.9 (Android)");
                     int code = conn.getResponseCode();
                     InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
                     String body = readAll(is);
@@ -179,24 +261,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void playVideo(final String videoId) {
             final int token = ++currentPlayToken;
-            executor.execute(() -> {
-                try {
-                    String streamUrl = resolveAudioStream(videoId);
-                    if (token != currentPlayToken) return;
-                    if (streamUrl == null || streamUrl.isEmpty()) {
-                        evalJS("window.__onPlayerError && window.__onPlayerError('Could not resolve playable audio stream');");
-                        return;
-                    }
-                    mainHandler.post(() -> {
-                        if (token != currentPlayToken) return;
-                        startExoPlayer(streamUrl, token);
-                    });
-                } catch (Throwable e) {
-                    if (token != currentPlayToken) return;
-                    String msg = e.getMessage() != null ? e.getMessage() : "Playback error";
-                    evalJS("window.__onPlayerError && window.__onPlayerError(" + JSONObject.quote(msg) + ");");
-                }
-            });
+            resolveAndStart(videoId, 0, token);
         }
 
         @JavascriptInterface
@@ -204,6 +269,7 @@ public class MainActivity extends Activity {
             mainHandler.post(() -> {
                 if (exoPlayer != null) {
                     exoPlayer.pause();
+                    stopProgress();
                     evalJS("window.__onPlayerState && window.__onPlayerState(false);");
                 }
             });
@@ -214,16 +280,17 @@ public class MainActivity extends Activity {
             mainHandler.post(() -> {
                 if (exoPlayer != null) {
                     exoPlayer.play();
+                    scheduleProgress();
                     evalJS("window.__onPlayerState && window.__onPlayerState(true);");
                 }
             });
         }
 
         @JavascriptInterface
-        public void seekTo(final int seconds) {
+        public void seekTo(final double seconds) {
             mainHandler.post(() -> {
                 if (exoPlayer != null) {
-                    exoPlayer.seekTo(Math.max(0L, seconds * 1000L));
+                    exoPlayer.seekTo(Math.max(0L, Math.round(seconds * 1000.0)));
                 }
             });
         }
@@ -236,16 +303,116 @@ public class MainActivity extends Activity {
                 }
             });
         }
+
+        @JavascriptInterface
+        public void setSpeed(final float speed) {
+            currentSpeed = Math.max(0.5f, Math.min(2.0f, speed));
+            mainHandler.post(() -> {
+                if (exoPlayer != null) {
+                    exoPlayer.setPlaybackSpeed(currentSpeed);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void setEqEnabled(final boolean enabled) {
+            eqEnabled = enabled;
+            mainHandler.post(() -> {
+                if (equalizer != null) {
+                    try {
+                        equalizer.setEnabled(enabled);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void setEqBand(final int band, final int levelMb) {
+            if (band >= 0 && band < eqBandLevels.length) {
+                eqBandLevels[band] = (short) levelMb;
+            }
+            mainHandler.post(() -> {
+                if (equalizer != null && band >= 0) {
+                    try {
+                        if (band < equalizer.getNumberOfBands()) {
+                            short[] range = equalizer.getBandLevelRange();
+                            short clamped = (short) Math.max(range[0], Math.min(range[1], levelMb));
+                            equalizer.setBandLevel((short) band, clamped);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String getEqInfo() {
+            try {
+                JSONObject info = new JSONObject();
+                info.put("enabled", eqEnabled);
+                if (equalizer != null) {
+                    short bands = equalizer.getNumberOfBands();
+                    short[] range = equalizer.getBandLevelRange();
+                    info.put("bands", bands);
+                    info.put("minMb", range[0]);
+                    info.put("maxMb", range[1]);
+                    JSONArray freqs = new JSONArray();
+                    JSONArray levels = new JSONArray();
+                    for (short i = 0; i < bands; i++) {
+                        freqs.put(equalizer.getCenterFreq(i) / 1000);
+                        levels.put(equalizer.getBandLevel(i));
+                    }
+                    info.put("freqs", freqs);
+                    info.put("levels", levels);
+                } else {
+                    info.put("bands", 5);
+                    info.put("minMb", -1500);
+                    info.put("maxMb", 1500);
+                }
+                return info.toString();
+            } catch (Throwable e) {
+                return "{\"enabled\":false,\"bands\":5,\"minMb\":-1500,\"maxMb\":1500}";
+            }
+        }
     }
 
-    private void startExoPlayer(final String streamUrl, final int token) {
+    private void resolveAndStart(final String videoId, final int startAttempt, final int token) {
+        executor.execute(() -> {
+            try {
+                ResolvedStream stream = resolveAudioStream(videoId, startAttempt);
+                if (token != currentPlayToken) return;
+                if (stream == null || stream.url == null || stream.url.isEmpty()) {
+                    evalJS("window.__onPlayerError && window.__onPlayerError('Could not resolve playable audio stream');");
+                    return;
+                }
+                mainHandler.post(() -> {
+                    if (token != currentPlayToken) return;
+                    startExoPlayer(videoId, stream, token);
+                });
+            } catch (Throwable e) {
+                if (token != currentPlayToken) return;
+                String msg = e.getMessage() != null ? e.getMessage() : "Playback error";
+                evalJS("window.__onPlayerError && window.__onPlayerError(" + JSONObject.quote(msg) + ");");
+            }
+        });
+    }
+
+    private void startExoPlayer(final String videoId, final ResolvedStream stream, final int token) {
         releasePlayer();
         try {
             DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
-                    .setUserAgent(BROWSER_UA)
+                    .setUserAgent(stream.userAgent)
                     .setAllowCrossProtocolRedirects(true)
                     .setConnectTimeoutMs(8000)
                     .setReadTimeoutMs(12000);
+
+            if (stream.isWeb) {
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Origin", "https://music.youtube.com");
+                headers.put("Referer", "https://music.youtube.com/");
+                httpFactory.setDefaultRequestProperties(headers);
+            }
 
             exoPlayer = new ExoPlayer.Builder(this)
                     .setMediaSourceFactory(new DefaultMediaSourceFactory(httpFactory))
@@ -256,6 +423,7 @@ public class MainActivity extends Activity {
                     .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                     .build();
             exoPlayer.setAudioAttributes(attrs, true);
+            exoPlayer.setPlaybackSpeed(currentSpeed);
             try {
                 exoPlayer.setWakeMode(C.WAKE_MODE_LOCAL);
             } catch (Throwable ignored) {
@@ -265,24 +433,41 @@ public class MainActivity extends Activity {
                 @Override
                 public void onPlaybackStateChanged(int state) {
                     if (token != currentPlayToken) return;
+                    evalJS("window.__onPlayerBuffering && window.__onPlayerBuffering(" + (state == Player.STATE_BUFFERING) + ");");
                     if (state == Player.STATE_READY) {
+                        attachEqualizer(exoPlayer.getAudioSessionId());
                         long rawDur = exoPlayer.getDuration();
                         double dur = rawDur > 0 && rawDur != C.TIME_UNSET ? rawDur / 1000.0 : 0;
                         evalJS("window.__onPlayerReady && window.__onPlayerReady(" + dur + ");");
+                        if (exoPlayer.isPlaying()) scheduleProgress();
                     } else if (state == Player.STATE_ENDED) {
+                        stopProgress();
                         evalJS("window.__onPlayerEnded && window.__onPlayerEnded();");
                     }
                 }
 
                 @Override
+                public void onIsPlayingChanged(boolean isPlaying) {
+                    if (token != currentPlayToken) return;
+                    if (isPlaying) scheduleProgress();
+                    else stopProgress();
+                    evalJS("window.__onPlayerState && window.__onPlayerState(" + isPlaying + ");");
+                }
+
+                @Override
                 public void onPlayerError(PlaybackException error) {
                     if (token != currentPlayToken) return;
+                    if (stream.attemptIndex + 1 < 4) {
+                        resolveAndStart(videoId, stream.attemptIndex + 1, token);
+                        return;
+                    }
+                    stopProgress();
                     String msg = error.getMessage() != null ? error.getMessage() : "ExoPlayer error";
                     evalJS("window.__onPlayerError && window.__onPlayerError(" + JSONObject.quote(msg) + ");");
                 }
             });
 
-            exoPlayer.setMediaItem(MediaItem.fromUri(streamUrl));
+            exoPlayer.setMediaItem(MediaItem.fromUri(stream.url));
             exoPlayer.prepare();
             exoPlayer.play();
         } catch (Throwable e) {
@@ -307,14 +492,16 @@ public class MainActivity extends Activity {
         return cachedVisitorData;
     }
 
-    private String resolveAudioStream(String videoId) {
+    private ResolvedStream resolveAudioStream(String videoId, int startAttempt) {
         String visitorData = ensureVisitorData();
         String[][] attempts = {
-                {"https://www.youtube.com/youtubei/v1/", "VISIONOS"},
-                {"https://music.youtube.com/youtubei/v1/", "VISIONOS"},
-                {"https://www.youtube.com/youtubei/v1/", "ANDROID_VR"},
+                {"https://www.youtube.com/youtubei/v1/", "VISIONOS", VISIONOS_UA, "1"},
+                {"https://music.youtube.com/youtubei/v1/", "VISIONOS", VISIONOS_UA, "1"},
+                {"https://www.youtube.com/youtubei/v1/", "ANDROID_VR", ANDROID_VR_UA, "0"},
+                {"https://music.youtube.com/youtubei/v1/", "ANDROID_MUSIC", ANDROID_MUSIC_UA, "0"},
         };
-        for (String[] attempt : attempts) {
+        for (int i = Math.max(0, startAttempt); i < attempts.length; i++) {
+            String[] attempt = attempts[i];
             try {
                 JSONObject req = new JSONObject();
                 req.put("videoId", videoId);
@@ -329,9 +516,10 @@ public class MainActivity extends Activity {
                 JSONObject streaming = root.optJSONObject("streamingData");
                 if (streaming == null) continue;
                 String best = pickBestAudioUrl(streaming.optJSONArray("adaptiveFormats"));
-                if (best != null) return best;
-                best = pickBestAudioUrl(streaming.optJSONArray("formats"));
-                if (best != null) return best;
+                if (best == null) best = pickBestAudioUrl(streaming.optJSONArray("formats"));
+                if (best != null) {
+                    return new ResolvedStream(best, attempt[2], "1".equals(attempt[3]), i);
+                }
             } catch (Throwable ignored) {
             }
         }
@@ -369,21 +557,25 @@ public class MainActivity extends Activity {
         String clientId = "67";
         String clientVersion = "1.20250219.01.00";
         String userAgent = BROWSER_UA;
+        boolean isWeb = true;
 
         if ("VISIONOS".equals(clientKind)) {
             clientName = "VISIONOS";
             clientId = "101";
             clientVersion = "1.02";
+            userAgent = VISIONOS_UA;
         } else if ("ANDROID_VR".equals(clientKind)) {
             clientName = "ANDROID_VR";
             clientId = "109";
             clientVersion = "1.60.19";
-            userAgent = "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip";
+            userAgent = ANDROID_VR_UA;
+            isWeb = false;
         } else if ("ANDROID_MUSIC".equals(clientKind)) {
             clientName = "ANDROID_MUSIC";
             clientId = "21";
             clientVersion = "7.21.50";
-            userAgent = "com.google.android.apps.youtube.music/7.21.50 (Linux; U; Android 14) gzip";
+            userAgent = ANDROID_MUSIC_UA;
+            isWeb = false;
         }
 
         JSONObject body = new JSONObject(payloadJson != null && !payloadJson.isEmpty() ? payloadJson : "{}");
@@ -395,7 +587,7 @@ public class MainActivity extends Activity {
         if (visitorData != null && !visitorData.isEmpty()) {
             client.put("visitorData", visitorData);
         }
-        if ("ANDROID_MUSIC".equals(clientKind) || "ANDROID_VR".equals(clientKind)) {
+        if (!isWeb) {
             client.put("osName", "Android");
             client.put("osVersion", "14");
             client.put("androidSdkVersion", 34);
@@ -418,8 +610,10 @@ public class MainActivity extends Activity {
             if (visitorData != null && !visitorData.isEmpty()) {
                 conn.setRequestProperty("X-Goog-Visitor-Id", visitorData);
             }
-            conn.setRequestProperty("Origin", "https://music.youtube.com");
-            conn.setRequestProperty("Referer", "https://music.youtube.com/");
+            if (isWeb) {
+                conn.setRequestProperty("Origin", "https://music.youtube.com");
+                conn.setRequestProperty("Referer", "https://music.youtube.com/");
+            }
 
             byte[] out = body.toString().getBytes(StandardCharsets.UTF_8);
             try (OutputStream os = conn.getOutputStream()) {

@@ -60,7 +60,11 @@ main{flex:1;overflow-y:auto;padding:8px 16px 162px;scroll-behavior:smooth;-webki
 .hero>*{position:relative}
 .eyb{display:inline-flex;gap:6px;align-items:center;align-self:flex-start;padding:4px 10px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:rgba(255,240,225,.09);border:1px solid rgba(255,230,210,.16)}
 .hero h1{font-size:26px;line-height:1.1;letter-spacing:-.03em;margin:8px 0 4px;font-weight:800;color:#fff}
-.hero p{color:#e2def2;font-size:13px;margin-bottom:14px}
+.hero p{color:#e2def2;font-size:13px;margin-bottom:12px}
+.hero-albums{display:flex;gap:10px;overflow-x:auto;padding:2px 0 14px}
+.hero-alb{flex:none;width:72px;text-align:left;color:#fff}
+.hero-alb .art{width:72px;height:72px;border-radius:14px;border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 22px -10px rgba(0,0,0,.6)}
+.hero-alb b{display:block;margin-top:5px;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f8f0e8}
 .hero-actions{display:flex;gap:8px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;min-height:44px;border-radius:999px;font-weight:600;font-size:13.5px}
 .btn.p{background:#fff;color:#14101f;box-shadow:0 10px 24px -10px #fff7}
@@ -991,12 +995,26 @@ function render() {
   let body = "";
   if (S.view === "home") {
     const mix = allPlayableFromSections(S.homeSections);
+    const heroAlbums = [];
+    const seenAlb = new Set();
+    for (const sec of S.homeSections) {
+      for (const it of sec.items) {
+        if (it.thumb && !seenAlb.has(it.title) && (it.browseId || it.videoId)) {
+          seenAlb.add(it.title);
+          heroAlbums.push(it);
+          if (heroAlbums.length >= 8) break;
+        }
+      }
+      if (heroAlbums.length >= 8) break;
+    }
     CTX.home_mix = mix;
+    CTX.home_alb = heroAlbums;
     CTX.home_rec = S.recommended;
     body = `<section class="hero"><div class="orb"></div>
       <span class="eyb">${I("fire")} Now igniting</span>
       <h1>${greet()}, Agni.</h1>
       <p>${mix.length ? `Your daily mix is warmed up — ${mix.length} tracks from YouTube Music.` : "Loading your live YouTube Music feed..."}</p>
+      ${heroAlbums.length ? `<div class="hero-albums">${heroAlbums.map(it => `<button class="hero-alb" data-item="${esc(JSON.stringify(it))}" data-ctx="home_alb">${artHtml(it.thumb)}<b>${esc(it.title)}</b></button>`).join("")}</div>` : ""}
       <div class="hero-actions">
         <button class="btn p" id="play-mix" ${mix.length ? "" : "disabled"}>${I("play")} Play mix</button>
         <button class="btn g" data-nav="explore">${I("compass")} Explore</button>
@@ -1058,7 +1076,7 @@ function render() {
         <div class="chips" style="padding-top:8px">${Object.keys(EQ_PRESETS).map(p => `<button class="chip${S.eq.preset===p?" on":""}" data-eqp="${p}">${p}</button>`).join("")}</div>
         <div class="eq-bands">${eqLabels.map((lbl, idx) => { const val = S.eq.bands[idx] || 0; return `<div class="eq-row"><span>${lbl}</span><input type="range" min="-1500" max="1500" step="50" value="${val}" data-eqb="${idx}"><span>${(val/100).toFixed(1)}dB</span></div>`; }).join("")}</div>
       </div>
-      <div class="set"><h3>About</h3><div class="sr"><div>Raagnix Mobile<small>Echo-inspired UI · ExoPlayer + Live Notifications</small></div><span>v1.2.12</span></div></div>`;
+      <div class="set"><h3>About</h3><div class="sr"><div>Raagnix Mobile<small>Echo-inspired UI · ExoPlayer + Live Notifications</small></div><span>v1.2.13</span></div></div>`;
   }
   m.innerHTML = renderTopBar() + body;
   renderSuggestions();

@@ -60,7 +60,9 @@ public class MainActivity extends Activity {
     private static final String BROWSER_UA =
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
     private static final String VISIONOS_UA =
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
+    private static final String IOS_UA =
+            "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)";
     private static final String ANDROID_VR_UA =
             "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip";
     private static final String ANDROID_MUSIC_UA =
@@ -693,15 +695,8 @@ public class MainActivity extends Activity {
             DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
                     .setUserAgent(stream.userAgent)
                     .setAllowCrossProtocolRedirects(true)
-                    .setConnectTimeoutMs(8000)
-                    .setReadTimeoutMs(12000);
-
-            if (stream.isWeb) {
-                Map<String, String> headers = new HashMap<>();
-                headers.put("Origin", "https://music.youtube.com");
-                headers.put("Referer", "https://music.youtube.com/");
-                httpFactory.setDefaultRequestProperties(headers);
-            }
+                    .setConnectTimeoutMs(10000)
+                    .setReadTimeoutMs(15000);
 
             exoPlayer = new ExoPlayer.Builder(this)
                     .setMediaSourceFactory(new DefaultMediaSourceFactory(httpFactory))
@@ -740,16 +735,23 @@ public class MainActivity extends Activity {
                 @Override
                 public void onIsPlayingChanged(boolean isPlaying) {
                     if (token != currentPlayToken) return;
-                    if (isPlaying) scheduleProgress();
-                    else stopProgress();
-                    updateMediaSessionAndNotification();
-                    evalJS("window.__onPlayerState && window.__onPlayerState(" + isPlaying + ");");
+                    if (isPlaying) {
+                        scheduleProgress();
+                        updateMediaSessionAndNotification();
+                        evalJS("window.__onPlayerState && window.__onPlayerState(true);");
+                    } else {
+                        stopProgress();
+                        updateMediaSessionAndNotification();
+                        if (exoPlayer != null && !exoPlayer.getPlayWhenReady()) {
+                            evalJS("window.__onPlayerState && window.__onPlayerState(false);");
+                        }
+                    }
                 }
 
                 @Override
                 public void onPlayerError(PlaybackException error) {
                     if (token != currentPlayToken) return;
-                    if (stream.attemptIndex + 1 < 4) {
+                    if (stream.attemptIndex + 1 < 5) {
                         resolveAndStart(videoId, stream.attemptIndex + 1, token);
                         return;
                     }
@@ -787,9 +789,10 @@ public class MainActivity extends Activity {
     private ResolvedStream resolveAudioStream(String videoId, int startAttempt) {
         String visitorData = ensureVisitorData();
         String[][] attempts = {
-                {"https://www.youtube.com/youtubei/v1/", "VISIONOS", VISIONOS_UA, "1"},
-                {"https://music.youtube.com/youtubei/v1/", "VISIONOS", VISIONOS_UA, "1"},
+                {"https://www.youtube.com/youtubei/v1/", "VISIONOS", VISIONOS_UA, "0"},
+                {"https://www.youtube.com/youtubei/v1/", "IOS", IOS_UA, "0"},
                 {"https://www.youtube.com/youtubei/v1/", "ANDROID_VR", ANDROID_VR_UA, "0"},
+                {"https://music.youtube.com/youtubei/v1/", "VISIONOS", VISIONOS_UA, "0"},
                 {"https://music.youtube.com/youtubei/v1/", "ANDROID_MUSIC", ANDROID_MUSIC_UA, "0"},
         };
         for (int i = Math.max(0, startAttempt); i < attempts.length; i++) {
@@ -809,6 +812,10 @@ public class MainActivity extends Activity {
                 if (streaming == null) continue;
                 String best = pickBestAudioUrl(streaming.optJSONArray("adaptiveFormats"));
                 if (best == null) best = pickBestAudioUrl(streaming.optJSONArray("formats"));
+                if (best == null) {
+                    String hls = streaming.optString("hlsManifestUrl", "");
+                    if (!hls.isEmpty()) best = hls;
+                }
                 if (best != null) {
                     return new ResolvedStream(best, attempt[2], "1".equals(attempt[3]), i);
                 }
@@ -856,6 +863,13 @@ public class MainActivity extends Activity {
             clientId = "101";
             clientVersion = "1.02";
             userAgent = VISIONOS_UA;
+            isWeb = false;
+        } else if ("IOS".equals(clientKind)) {
+            clientName = "IOS";
+            clientId = "5";
+            clientVersion = "20.10.4";
+            userAgent = IOS_UA;
+            isWeb = false;
         } else if ("ANDROID_VR".equals(clientKind)) {
             clientName = "ANDROID_VR";
             clientId = "109";
@@ -879,7 +893,12 @@ public class MainActivity extends Activity {
         if (visitorData != null && !visitorData.isEmpty()) {
             client.put("visitorData", visitorData);
         }
-        if (!isWeb) {
+        if ("IOS".equals(clientKind)) {
+            client.put("deviceMake", "Apple");
+            client.put("deviceModel", "iPhone16,2");
+            client.put("osName", "iPhone");
+            client.put("osVersion", "18.3.2.22D82");
+        } else if ("ANDROID_MUSIC".equals(clientKind) || "ANDROID_VR".equals(clientKind)) {
             client.put("osName", "Android");
             client.put("osVersion", "14");
             client.put("androidSdkVersion", 34);

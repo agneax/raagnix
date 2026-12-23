@@ -237,6 +237,9 @@ jobs:
           key: macos-tools-${{ needs.prepare.outputs.ytdlp }}-${{ hashFiles('scripts/fetch-tools.sh') }}
           restore-keys: macos-tools-
 
+      - name: Install macOS build deps
+        run: brew install nasm
+
       - name: Build macOS Universal (.dmg)
         env:
           YT_DLP_VERSION: ${{ needs.prepare.outputs.ytdlp }}

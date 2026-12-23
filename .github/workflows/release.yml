@@ -66,6 +66,7 @@ jobs:
         with:
           path: resources/${{ matrix.platform }}
           key: ffmpeg-${{ matrix.platform }}-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+          restore-keys: ffmpeg-${{ matrix.platform }}-
 
       - name: Build ffmpeg
         if: steps.cache-ffmpeg.outputs.cache-hit != 'true'
@@ -127,12 +128,13 @@ jobs:
         with:
           path: resources/windows-amd64
           key: ffmpeg-windows-amd64-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+          restore-keys: ffmpeg-windows-amd64-
 
       - name: Build ffmpeg (windows-amd64)
         if: steps.cache-win.outputs.cache-hit != 'true'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 nasm xz-utils
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 update
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 install -y --no-install-recommends gcc-mingw-w64-x86-64 nasm xz-utils
           scripts/build-ffmpeg.sh windows-amd64
 
       - name: Install NSIS & build Windows

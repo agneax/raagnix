@@ -2,6 +2,15 @@
 
 All notable changes to **Raagnix** are documented in this file.
 
+## [1.2.12] - 2026-12-23
+
+### Changed & Fixed
+- **Echo-Inspired Mobile UI & Top Search Bar**: Replaced the flat sticky header box with a seamless floating liquid-glass search bar (`backdrop-filter: blur(28px)`), added a clear (`×`) button, fixed mini-player rounded-square artwork, and added an Apple/Echo-style 2-column gradient mood grid in **Explore**.
+- **Live Search Suggestions & Smart Filters**: Added debounced `music/get_search_suggestions` dropdown + recent search history and `All` / `Songs` / `Albums` / `Artists` / `Playlists` filter chips.
+- **Dynamic Recommendations & Radio**: Added `next` endpoint Up Next Radio (`fetchUpNext` & `startRadio`) for automatic queue continuation and a **Recommended for you** shelf on **Home**, plus a **Song DNA** tab in the fullscreen player.
+- **Track Options Bottom Sheet with Icons**: Added a `⋮` options sheet (`Play now`, `Play next`, `Add to queue`, `Save to Liked`, `Download for offline`, `Start Radio`, `Share`) with crisp SVG icons, freeing horizontal space on track rows.
+- **Live Android Media Notifications**: Added `MediaSession` + `Notification.MediaStyle` in `MainActivity.java` with live-updating track metadata, album art, playback progress, and Previous / Play-Pause / Next notification controls.
+
 ## [1.2.11] - 2026-12-23
 
 ### Fixed

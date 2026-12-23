@@ -2,6 +2,11 @@
 
 All notable changes to **Raagnix** are documented in this file.
 
+## [1.2.15] - 2026-12-23
+
+### Fixed
+- **Android Gradle Maven Mirror**: Added Google's official Maven Central mirror (`maven-central.storage-download.googleapis.com`) ahead of `mavenCentral()` in `packaging/android/settings.gradle.kts` to eliminate `429 Too Many Requests` errors on CI.
+
 ## [1.2.14] - 2026-12-23
 
 ### Fixed

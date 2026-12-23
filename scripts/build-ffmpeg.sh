@@ -74,7 +74,10 @@ case "$platform" in
 		configure+=(--enable-openssl --pkg-config-flags=--static --extra-ldflags=-static)
 		;;
 	darwin-arm64)
-		configure+=(--enable-securetransport)
+		configure+=(
+			--enable-securetransport --enable-cross-compile --arch=arm64 --target-os=darwin
+			--extra-cflags="-arch arm64" --extra-ldflags="-arch arm64"
+		)
 		;;
 	darwin-amd64)
 		# Built on an Apple Silicon runner for Intel.

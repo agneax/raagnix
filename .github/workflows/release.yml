@@ -234,7 +234,7 @@ jobs:
           path: |
             resources/darwin-arm64
             resources/darwin-amd64
-          key: macos-tools-${{ needs.prepare.outputs.ytdlp }}-${{ hashFiles('scripts/fetch-tools.sh') }}
+          key: macos-tools-${{ needs.prepare.outputs.ytdlp }}-${{ hashFiles('scripts/fetch-tools.sh', 'scripts/build-ffmpeg.sh') }}
           restore-keys: macos-tools-
 
       - name: Install macOS build deps

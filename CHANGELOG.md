@@ -2,6 +2,12 @@
 
 All notable changes to **Raagnix** are documented in this file.
 
+## [1.2.13] - 2026-12-23
+
+### Fixed & Added
+- **Mobile Playback Reliability**: Fixed `onIsPlayingChanged` falsely flipping UI to paused while buffering, removed `Origin`/`Referer` headers from `googlevideo.com` media requests, added `IOS` client (`20.10.4`) + `hlsManifestUrl` fallback in `resolveAudioStream`, and updated `VISIONOS` User-Agent to match desktop.
+- **Hero Card Music Albums**: Added a scrollable row of clickable music albums & mixes directly inside the Home **"Good evening/afternoon, Agni."** hero card.
+
 ## [1.2.12] - 2026-12-23
 
 ### Changed & Fixed

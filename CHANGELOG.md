@@ -2,6 +2,11 @@
 
 All notable changes to **Raagnix** are documented in this file.
 
+## [1.2.14] - 2026-12-23
+
+### Fixed
+- **macOS Universal DMG Build**: Added `--enable-cross-compile --arch=arm64 --target-os=darwin --extra-cflags="-arch arm64" --extra-ldflags="-arch arm64"` to `scripts/build-ffmpeg.sh` for `darwin-arm64` so `lipo` universal bundling succeeds on `macos-15-intel`, and included `scripts/build-ffmpeg.sh` in the macOS cache key.
+
 ## [1.2.13] - 2026-12-23
 
 ### Fixed & Added

@@ -2,6 +2,11 @@
 
 All notable changes to **Raagnix** are documented in this file.
 
+## [1.2.11] - 2026-12-23
+
+### Fixed
+- **macOS Release Runner**: Switched `build-macos` to `macos-15-intel` to avoid GitHub `arm64` macOS runner queue failures, and fixed `build-macos-fallback` `if: always() && ... != 'success'` condition so macOS Universal builds always complete and publish.
+
 ## [1.2.10] - 2026-12-23
 
 ### Fixed

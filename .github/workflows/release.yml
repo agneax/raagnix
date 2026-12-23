@@ -217,8 +217,8 @@ jobs:
   build-macos:
     name: 5. Build macOS (Universal DMG)
     needs: [prepare]
-    runs-on: macos-15
-    timeout-minutes: 45
+    runs-on: macos-15-intel
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -266,7 +266,7 @@ jobs:
   build-macos-fallback:
     name: 5b. Build macOS Fallback (ZIP)
     needs: [prepare, build-macos]
-    if: failure() && needs.prepare.result == 'success' && needs.build-macos.result == 'failure'
+    if: always() && needs.prepare.result == 'success' && needs.build-macos.result != 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

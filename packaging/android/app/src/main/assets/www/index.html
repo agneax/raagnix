@@ -1076,7 +1076,7 @@ function render() {
         <div class="chips" style="padding-top:8px">${Object.keys(EQ_PRESETS).map(p => `<button class="chip${S.eq.preset===p?" on":""}" data-eqp="${p}">${p}</button>`).join("")}</div>
         <div class="eq-bands">${eqLabels.map((lbl, idx) => { const val = S.eq.bands[idx] || 0; return `<div class="eq-row"><span>${lbl}</span><input type="range" min="-1500" max="1500" step="50" value="${val}" data-eqb="${idx}"><span>${(val/100).toFixed(1)}dB</span></div>`; }).join("")}</div>
       </div>
-      <div class="set"><h3>About</h3><div class="sr"><div>Raagnix Mobile<small>Echo-inspired UI · ExoPlayer + Live Notifications</small></div><span>v1.2.13</span></div></div>`;
+      <div class="set"><h3>About</h3><div class="sr"><div>Raagnix Mobile<small>Echo-inspired UI · ExoPlayer + Live Notifications</small></div><span>v1.2.15</span></div></div>`;
   }
   m.innerHTML = renderTopBar() + body;
   renderSuggestions();

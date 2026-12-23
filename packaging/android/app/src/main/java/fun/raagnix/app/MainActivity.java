@@ -1,9 +1,26 @@
 package fun.raagnix.app;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.drawable.Icon;
+import android.media.MediaMetadata;
 import android.media.audiofx.Equalizer;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -63,9 +80,22 @@ public class MainActivity extends Activity {
         }
     }
 
+    private static final String CHANNEL_ID = "raagnix_playback";
+    private static final int NOTIF_ID = 1001;
+    private static final String ACTION_PLAY_PAUSE = "fun.raagnix.action.PLAY_PAUSE";
+    private static final String ACTION_NEXT = "fun.raagnix.action.NEXT";
+    private static final String ACTION_PREV = "fun.raagnix.action.PREV";
+
     private WebView webView;
     private ExoPlayer exoPlayer;
     private Equalizer equalizer;
+    private MediaSession mediaSession;
+    private NotificationManager notificationManager;
+    private String nowVideoId = "";
+    private String nowTitle = "";
+    private String nowArtist = "";
+    private Bitmap nowBitmap = null;
+    private long lastNotifPosMs = -10000;
     private boolean eqEnabled = false;
     private final short[] eqBandLevels = new short[10];
     private float currentSpeed = 1.0f;
@@ -86,6 +116,11 @@ public class MainActivity extends Activity {
                     long rawDur = exoPlayer.getDuration();
                     double dur = rawDur > 0 && rawDur != C.TIME_UNSET ? rawDur / 1000.0 : 0;
                     evalJS("window.__onPlayerProgress && window.__onPlayerProgress(" + pos + "," + dur + "," + playing + ");");
+                    long posMs = Math.max(0, exoPlayer.getCurrentPosition());
+                    if (playing && Math.abs(posMs - lastNotifPosMs) >= 2000) {
+                        lastNotifPosMs = posMs;
+                        updateMediaSessionAndNotification();
+                    }
                     if (playing) {
                         scheduleProgress();
                     }
@@ -131,7 +166,131 @@ public class MainActivity extends Activity {
         webView.loadUrl("file:///android_asset/www/index.html");
 
         setContentView(webView);
+        initMediaNotifications();
         executor.execute(this::ensureVisitorData);
+    }
+
+    private final BroadcastReceiver mediaActionReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (intent == null || intent.getAction() == null) return;
+            String act = intent.getAction();
+            if (ACTION_PLAY_PAUSE.equals(act)) {
+                evalJS("window.__onMediaAction && window.__onMediaAction('toggle');");
+            } else if (ACTION_NEXT.equals(act)) {
+                evalJS("window.__onMediaAction && window.__onMediaAction('next');");
+            } else if (ACTION_PREV.equals(act)) {
+                evalJS("window.__onMediaAction && window.__onMediaAction('prev');");
+            }
+        }
+    };
+
+    private void initMediaNotifications() {
+        notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && notificationManager != null) {
+            NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "Now Playing", NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription("Playback controls and live track updates");
+            ch.setShowBadge(false);
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            notificationManager.createNotificationChannel(ch);
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+            }
+        }
+        mediaSession = new MediaSession(this, "RaagnixSession");
+        mediaSession.setCallback(new MediaSession.Callback() {
+            @Override
+            public void onPlay() { evalJS("window.__onMediaAction && window.__onMediaAction('toggle');"); }
+            @Override
+            public void onPause() { evalJS("window.__onMediaAction && window.__onMediaAction('toggle');"); }
+            @Override
+            public void onSkipToNext() { evalJS("window.__onMediaAction && window.__onMediaAction('next');"); }
+            @Override
+            public void onSkipToPrevious() { evalJS("window.__onMediaAction && window.__onMediaAction('prev');"); }
+            @Override
+            public void onSeekTo(long pos) {
+                if (exoPlayer != null) exoPlayer.seekTo(Math.max(0L, pos));
+                updateMediaSessionAndNotification();
+            }
+        });
+        mediaSession.setActive(true);
+
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(ACTION_PLAY_PAUSE);
+        filter.addAction(ACTION_NEXT);
+        filter.addAction(ACTION_PREV);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(mediaActionReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(mediaActionReceiver, filter);
+        }
+    }
+
+    private void updateMediaSessionAndNotification() {
+        if (mediaSession == null || notificationManager == null || nowTitle.isEmpty()) return;
+        mainHandler.post(() -> {
+            try {
+                boolean playing = exoPlayer != null && exoPlayer.isPlaying();
+                long posMs = exoPlayer != null ? Math.max(0L, exoPlayer.getCurrentPosition()) : 0L;
+                long rawDur = exoPlayer != null ? exoPlayer.getDuration() : 0L;
+                long durMs = rawDur > 0 && rawDur != C.TIME_UNSET ? rawDur : 0L;
+
+                MediaMetadata.Builder meta = new MediaMetadata.Builder()
+                        .putString(MediaMetadata.METADATA_KEY_TITLE, nowTitle)
+                        .putString(MediaMetadata.METADATA_KEY_ARTIST, nowArtist.isEmpty() ? "Raagnix Music" : nowArtist)
+                        .putLong(MediaMetadata.METADATA_KEY_DURATION, durMs);
+                if (nowBitmap != null) {
+                    meta.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, nowBitmap);
+                }
+                mediaSession.setMetadata(meta.build());
+
+                long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
+                        | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO;
+                int state = playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
+                mediaSession.setPlaybackState(new PlaybackState.Builder()
+                        .setActions(actions)
+                        .setState(state, posMs, playing ? currentSpeed : 0f)
+                        .build());
+
+                Intent openIntent = new Intent(this, MainActivity.class);
+                openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                PendingIntent contentPi = PendingIntent.getActivity(this, 0, openIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                PendingIntent prevPi = PendingIntent.getBroadcast(this, 1, new Intent(ACTION_PREV).setPackage(getPackageName()), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                PendingIntent ppPi = PendingIntent.getBroadcast(this, 2, new Intent(ACTION_PLAY_PAUSE).setPackage(getPackageName()), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                PendingIntent nextPi = PendingIntent.getBroadcast(this, 3, new Intent(ACTION_NEXT).setPackage(getPackageName()), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                Notification.Builder nb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                        ? new Notification.Builder(this, CHANNEL_ID)
+                        : new Notification.Builder(this);
+
+                nb.setSmallIcon(android.R.drawable.ic_media_play)
+                        .setContentTitle(nowTitle)
+                        .setContentText(nowArtist.isEmpty() ? "Raagnix Music" : nowArtist)
+                        .setContentIntent(contentPi)
+                        .setOngoing(playing)
+                        .setOnlyAlertOnce(true)
+                        .setVisibility(Notification.VISIBILITY_PUBLIC)
+                        .setStyle(new Notification.MediaStyle()
+                                .setMediaSession(mediaSession.getSessionToken())
+                                .setShowActionsInCompactView(0, 1, 2))
+                        .addAction(new Notification.Action.Builder(
+                                Icon.createWithResource(this, android.R.drawable.ic_media_previous), "Previous", prevPi).build())
+                        .addAction(new Notification.Action.Builder(
+                                Icon.createWithResource(this, playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play),
+                                playing ? "Pause" : "Play", ppPi).build())
+                        .addAction(new Notification.Action.Builder(
+                                Icon.createWithResource(this, android.R.drawable.ic_media_next), "Next", nextPi).build());
+
+                if (nowBitmap != null) {
+                    nb.setLargeIcon(nowBitmap);
+                }
+                notificationManager.notify(NOTIF_ID, nb.build());
+            } catch (Throwable ignored) {
+            }
+        });
     }
 
     private void evalJS(final String js) {
@@ -214,6 +373,13 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        try { unregisterReceiver(mediaActionReceiver); } catch (Throwable ignored) {}
+        if (notificationManager != null) {
+            try { notificationManager.cancel(NOTIF_ID); } catch (Throwable ignored) {}
+        }
+        if (mediaSession != null) {
+            try { mediaSession.release(); } catch (Throwable ignored) {}
+        }
         releasePlayer();
         executor.shutdownNow();
         super.onDestroy();
@@ -259,6 +425,37 @@ public class MainActivity extends Activity {
                     if (conn != null) conn.disconnect();
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void setNowPlaying(final String videoId, final String title, final String artist, final String thumbUrl) {
+            nowVideoId = videoId != null ? videoId : "";
+            nowTitle = title != null ? title : "Raagnix";
+            nowArtist = artist != null ? artist : "";
+            nowBitmap = null;
+            lastNotifPosMs = -10000;
+            updateMediaSessionAndNotification();
+            if (thumbUrl != null && !thumbUrl.isEmpty()) {
+                final String targetId = nowVideoId;
+                executor.execute(() -> {
+                    HttpURLConnection conn = null;
+                    try {
+                        conn = (HttpURLConnection) new URL(thumbUrl).openConnection();
+                        conn.setConnectTimeout(6000);
+                        conn.setReadTimeout(8000);
+                        try (InputStream is = conn.getInputStream()) {
+                            Bitmap bmp = BitmapFactory.decodeStream(is);
+                            if (bmp != null && targetId.equals(nowVideoId)) {
+                                nowBitmap = bmp;
+                                updateMediaSessionAndNotification();
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        if (conn != null) conn.disconnect();
+                    }
+                });
+            }
         }
 
         @JavascriptInterface
@@ -531,9 +728,11 @@ public class MainActivity extends Activity {
                         long rawDur = exoPlayer.getDuration();
                         double dur = rawDur > 0 && rawDur != C.TIME_UNSET ? rawDur / 1000.0 : 0;
                         evalJS("window.__onPlayerReady && window.__onPlayerReady(" + dur + ");");
+                        updateMediaSessionAndNotification();
                         if (exoPlayer.isPlaying()) scheduleProgress();
                     } else if (state == Player.STATE_ENDED) {
                         stopProgress();
+                        updateMediaSessionAndNotification();
                         evalJS("window.__onPlayerEnded && window.__onPlayerEnded();");
                     }
                 }
@@ -543,6 +742,7 @@ public class MainActivity extends Activity {
                     if (token != currentPlayToken) return;
                     if (isPlaying) scheduleProgress();
                     else stopProgress();
+                    updateMediaSessionAndNotification();
                     evalJS("window.__onPlayerState && window.__onPlayerState(" + isPlaying + ");");
                 }
 

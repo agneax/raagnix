@@ -73,6 +73,7 @@ func (a *app) loadLyrics() {
 		l.text, l.footer, l.synced = found.text, found.footer, found.synced
 		switch {
 		case l.text != "" || len(l.synced) > 0:
+			l.err = ""
 		case err != nil:
 			l.err, l.videoID = "Couldn't load lyrics. Try again in a moment.", ""
 		default:
@@ -115,8 +116,12 @@ func (a *app) prefetchLyrics(item youtube.MusicItem) {
 	if item.Artist == "" {
 		item = a.withKnownCredits(item)
 	}
+	title := item.Title
+	if item.IsWide() {
+		title = cleanLyricsTitle(title)
+	}
 	startTask(a, &a.lyricsPrefetch, panelTimeout, func(ctx context.Context) (lyrics.Result, error) {
-		return a.lyricsSource(ctx, lyrics.Query{Title: item.Title, Artist: item.Artist, Album: item.Album, Duration: parseDuration(item.Duration)})
+		return a.lyricsSource(ctx, lyrics.Query{Title: title, Artist: item.Artist, Album: item.Album, Duration: parseDuration(item.Duration)})
 	}, func(lyrics.Result, error) {})
 }
 
@@ -481,7 +486,7 @@ func (a *app) lyricLine(c *ui.Context, line lyrics.Line, at time.Duration, i, no
 	}
 }
 
-var videoTitleNoiseRe = regexp.MustCompile(`(?i)\s*[\(\[](?:official\s+)?(?:music\s+|lyrical\s+|lyric\s+|full\s+|4k\s+|hd\s+)?(?:video|audio|mv|visualizer|teaser)[\)\]]|\s*\|.*$`)
+var videoTitleNoiseRe = regexp.MustCompile(`(?i)\s*[\(\[](?:official\s+)?(?:music\s+|lyrical\s+|lyric\s+|full\s+|4k\s+|hd\s+)?(?:video|audio|mv|visualizer|teaser|lyrics?|live|explicit)[\)\]]|\s*[\(\[](?:feat\.?|ft\.?)\s+[^\)\]]+[\)\]]|\s*\|.*$`)
 
 func cleanLyricsTitle(title string) string {
 	cleaned := videoTitleNoiseRe.ReplaceAllString(title, "")

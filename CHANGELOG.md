@@ -2,6 +2,15 @@
 
 All notable changes to **Raagnix** are documented in this file.
 
+## [1.2.9] - 2026-12-23
+
+### Fixed
+- **Desktop Auto-Next & Range Reader**: Fixed `youtubeRangeReader` returning premature `io.EOF` when a full HTTP 200 stream ended early, and guarded `poll()` with `a.stream.busy()` so stale `Advanced()` handoff tags cannot auto-skip tracks.
+- **Desktop Lyrics**: Cleared stale `l.err` on successful retry, stripped `(Lyrics)`/`(Live)`/`(Explicit)`/`(feat. ...)` noise from titles during prefetch and lookup, respected `StaticLyrics` in fullscreen mode, and applied `l.offset` in notch lyrics.
+- **Android Mobile Playback & Bridge**: Matched `DefaultHttpDataSource` User-Agent and `Origin`/`Referer` headers to each resolved InnerTube client, added automatic fallback client retry on `PlaybackException`, buffering state events, sub-second `seekTo`, playback speed (`0.75x–2x`), and native hardware `Equalizer` controls.
+- **Android Mobile UI & Parity**: Added `itemSectionRenderer` / `musicCardShelfRenderer` / `musicMultiRowListItemRenderer` / `musicImmersiveHeaderRenderer` parsing, Podcasts search fallback, live auto-scrolling synced lyrics with LRCLIB search fallback, Library tab (Saved, History, Listening Stats), Queue manager (add, reorder, remove, clear, autoplay), 5-band Equalizer presets, 3D tilt album art, shimmer skeletons, and `>= 44px` touch targets.
+- **macOS & CI/CD Workflows**: Upgraded `build-macos` in `release.yml` to `macos-15` with `actions/cache@v4` to produce the full Universal `.dmg` (with `ubuntu-latest` fallback), and aligned `ci.yml` Linux matrix and Android `versionCode`.
+
 ## [1.2.8] - 2026-12-22
 
 ### Fixed

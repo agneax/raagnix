@@ -45,6 +45,9 @@ func (r *youtubeRangeReader) Read(p []byte) (int, error) {
 		if err == io.EOF {
 			_ = r.body.Close()
 			r.body = nil
+			if r.full && r.total >= 0 && r.offset < r.total {
+				r.full = false
+			}
 			if n > 0 {
 				return n, nil
 			}

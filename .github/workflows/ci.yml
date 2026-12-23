@@ -52,9 +52,15 @@ jobs:
           done
 
   build-linux:
-    name: 2. Build Linux
+    name: 2. Build Linux (${{ matrix.platform }})
     needs: [test-and-verify]
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux-amd64, os: ubuntu-latest, appimage_arch: x86_64 }
+          - { platform: linux-arm64, os: ubuntu-24.04-arm, appimage_arch: aarch64 }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -69,24 +75,23 @@ jobs:
           sudo apt-get install -y --no-install-recommends imagemagick
           go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.48.0
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-          curl -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o "$RUNNER_TEMP/appimagetool"
+          curl -fsSL "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.appimage_arch }}.AppImage" -o "$RUNNER_TEMP/appimagetool"
           chmod +x "$RUNNER_TEMP/appimagetool"
           echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool" >> "$GITHUB_ENV"
 
-      - name: Build Linux amd64 & arm64
+      - name: Build Linux ${{ matrix.platform }}
         run: |
           version="$(jq -r .version mygo.json)"
           mkdir -p artifacts
-          for p in linux-amd64 linux-arm64; do
-            ./scripts/fetch-tools.sh --minimal "$p"
-            go tool mygo build -o dist -platform "${p/-//}"
-            scripts/package-linux.sh "$p" "$version" artifacts minimal
-          done
+          p="${{ matrix.platform }}"
+          ./scripts/fetch-tools.sh --minimal "$p"
+          go tool mygo build -o dist -platform "${p/-//}"
+          scripts/package-linux.sh "$p" "$version" artifacts minimal
           ls -lh artifacts/
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ci-linux
+          name: ci-${{ matrix.platform }}
           path: artifacts/*
           retention-days: 7
 
@@ -146,7 +151,8 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           version="$(jq -r .version mygo.json)"
-          vcode="$(jq -r .versionCode mygo.json)"
+          IFS=. read -r maj min pat <<< "$version"
+          vcode=$(( ${maj:-1} * 100 + ${min:-0} * 10 + ${pat:-0} ))
           if [ -n "$ANDROID_KEYSTORE_B64" ]; then
             echo "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/raagnix.p12"
             export ANDROID_KEYSTORE="$RUNNER_TEMP/raagnix.p12"

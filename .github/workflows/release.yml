@@ -215,8 +215,58 @@ jobs:
           if-no-files-found: error
 
   build-macos:
-    name: 5. Build macOS (Universal)
+    name: 5. Build macOS (Universal DMG)
     needs: [prepare]
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/cache@v4
+        id: cache-macos-tools
+        with:
+          path: |
+            resources/darwin-arm64
+            resources/darwin-amd64
+          key: macos-tools-${{ needs.prepare.outputs.ytdlp }}-${{ hashFiles('scripts/fetch-tools.sh') }}
+          restore-keys: macos-tools-
+
+      - name: Build macOS Universal (.dmg)
+        env:
+          YT_DLP_VERSION: ${{ needs.prepare.outputs.ytdlp }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          jq --arg v "$VERSION" '.version = $v' mygo.json > mygo.json.new && mv mygo.json.new mygo.json
+          for fp in darwin-arm64 darwin-amd64; do
+            ./scripts/fetch-tools.sh "$fp"
+          done
+          go tool mygo build -o dist -platform darwin/universal
+          mkdir -p artifacts
+          dmg="$(find dist/darwin-universal -maxdepth 1 -name '*.dmg' | head -n 1)"
+          if [ -n "$dmg" ]; then
+            cp "$dmg" "artifacts/Raagnix-Music-${VERSION}-macos-universal.dmg"
+          else
+            (cd dist/darwin-universal && zip -ry "../../artifacts/Raagnix-Music-${VERSION}-macos-universal.zip" *.app)
+          fi
+          ls -lh artifacts/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: artifacts/*
+          if-no-files-found: error
+
+  build-macos-fallback:
+    name: 5b. Build macOS Fallback (ZIP)
+    needs: [prepare, build-macos]
+    if: failure() && needs.prepare.result == 'success' && needs.build-macos.result == 'failure'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -228,7 +278,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Build macOS Universal
+      - name: Build macOS Universal (minimal zip)
         env:
           YT_DLP_VERSION: ${{ needs.prepare.outputs.ytdlp }}
           GH_TOKEN: ${{ github.token }}
@@ -252,7 +302,8 @@ jobs:
 
   publish-release:
     name: 6. Publish GitHub Release
-    needs: [prepare, build-linux, build-windows, build-android, build-macos]
+    needs: [prepare, build-linux, build-windows, build-android, build-macos, build-macos-fallback]
+    if: always() && needs.prepare.result == 'success' && needs.build-linux.result == 'success' && needs.build-windows.result == 'success' && needs.build-android.result == 'success' && (needs.build-macos.result == 'success' || needs.build-macos-fallback.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -305,7 +356,7 @@ jobs:
             fi
             cat <<'EOF'
           ### Downloads
-          - **macOS** (`universal` — Apple Silicon & Intel): `.zip` (`Raagnix.app`)
+          - **macOS** (`universal` — Apple Silicon & Intel): `.dmg` (or `.zip`)
           - **Windows** (`amd64`): `-setup.exe` and `-portable.zip`
           - **Linux** (`amd64`, `arm64`): `.deb`, `.rpm`, `.flatpak`, `.AppImage`, and `.tar.gz`
           - **Android**: `.apk` (responsive mobile UI with YouTube Music streaming)

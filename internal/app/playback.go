@@ -419,6 +419,9 @@ func (a *app) poll() {
 	if a.aiCheck.busy() || !a.player.Active() {
 		return
 	}
+	if a.stream.busy() {
+		return
+	}
 	if tag, ok := a.player.Advanced(); ok {
 		a.followed(tag)
 		return

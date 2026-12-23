@@ -33,9 +33,11 @@ main{flex:1;overflow-y:auto;padding:12px 16px 160px;scroll-behavior:smooth;-webk
 
 .top{display:flex;gap:10px;align-items:center;margin-bottom:16px;position:sticky;top:0;z-index:10;padding:4px 0;background:linear-gradient(180deg,var(--bg) 70%,transparent)}
 .brand-dot{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--a),var(--a2));display:grid;place-items:center;color:#fff;flex:none;box-shadow:0 6px 18px -6px var(--a)}
-.srch{flex:1;display:flex;align-items:center;gap:10px;padding:10px 14px;min-height:44px;border-radius:999px;background:var(--sf);border:1px solid var(--bd);backdrop-filter:blur(20px)}
-.srch input{flex:1;min-width:0;font-size:14px;color:var(--tx)}
+.srch{flex:1;display:flex;align-items:center;gap:6px;padding:4px 8px 4px 14px;min-height:44px;border-radius:999px;background:var(--sf);border:1px solid var(--bd);backdrop-filter:blur(20px)}
+.srch input{flex:1;min-width:0;font-size:14px;color:var(--tx);padding:6px 0}
 .srch input::placeholder{color:var(--mu)}
+.srch-go{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--mu);flex:none}
+.srch-go:active{background:var(--sf2);color:var(--tx)}
 .back-btn{width:44px;height:44px;border-radius:50%;background:var(--sf);border:1px solid var(--bd);display:grid;place-items:center;flex:none}
 
 .hero{position:relative;border-radius:24px;padding:18px;min-height:172px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;margin-bottom:20px;border:1px solid var(--bd);background:linear-gradient(135deg,hsl(var(--h) 78% 22% / .95),hsl(calc(var(--h) + 22) 58% 9% / .88))}
@@ -67,7 +69,7 @@ h2 small{font-size:12.5px;color:var(--mu);margin-left:auto;font-weight:500}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .g2 .card{width:auto}
 
-.row{display:grid;grid-template-columns:48px 1fr auto auto auto;gap:8px;align-items:center;padding:8px 10px;border-radius:16px;width:100%;text-align:left}
+.row{display:grid;grid-template-columns:48px 1fr auto auto auto;gap:4px;align-items:center;padding:8px 10px;border-radius:16px;width:100%;text-align:left}
 .row.cur{background:var(--sf2);border:1px solid var(--bd)}
 .row .art{width:48px;height:48px;border-radius:12px;font-size:16px}
 .row-info{min-width:0;text-align:left}
@@ -176,6 +178,7 @@ h2 small{font-size:12.5px;color:var(--mu);margin-left:auto;font-weight:500}
   <symbol id="i-compass" viewBox="0 0 512 512"><path d="M256 512a256 256 0 1 0 0-512 256 256 0 1 0 0 512zm50.7-186.9L162.4 380.6c-19.4 7.5-38.5-11.6-31-31l55.5-144.3c3.3-8.5 9.9-15.1 18.4-18.4l144.3-55.5c19.4-7.5 38.5 11.6 31 31L325.1 306.7c-3.2 8.5-9.9 15.1-18.4 18.4zM288 256a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z"/></symbol>
   <symbol id="i-podcast" viewBox="0 0 448 512"><path d="M336 359.8c39.1-32.3 64-81.1 64-135.8 0-97.2-78.8-176-176-176S48 126.8 48 224C48 278.7 72.9 327.5 112 359.8 112.4 377.4 115.2 400.2 118.4 421.6 48 383.9 0 309.5 0 224 0 100.3 100.3 0 224 0S448 100.3 448 224c0 85.6-48 159.9-118.5 197.6 3.3-21.4 6-44.2 6.4-61.8zM224 312c32.9 0 64 8.6 64 43.8 0 33-12.9 104.1-20.6 132.9-5.1 19-24.5 23.4-43.4 23.4s-38.2-4.4-43.4-23.4c-7.8-28.5-20.6-99.7-20.6-132.8 0-35.1 31.1-43.8 64-43.8zm0-128a40 40 0 1 1 0 80 40 40 0 1 1 0-80z"/></symbol>
   <symbol id="i-library" viewBox="0 0 512 512"><path d="M40 48C26.7 48 16 58.7 16 72l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24L40 48zM192 64c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L192 64zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zM16 232l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24l-48 0c-13.3 0-24 10.7-24 24zM40 368c-13.3 0-24 10.7-24 24l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24l-48 0z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 448 512"><path d="M256 32c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 210.7-41.4-41.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l96 96c12.5 12.5 32.8 12.5 45.3 0l96-96c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 242.7 256 32zM64 320c-35.3 0-64 28.7-64 64l0 32c0 35.3 28.7 64 64 64l320 0c35.3 0 64-28.7 64-64l0-32c0-35.3-28.7-64-64-64l-46.9 0-56.6 56.6c-31.2 31.2-81.9 31.2-113.1 0L110.9 320 64 320z"/></symbol>
   <symbol id="i-gear" viewBox="0 0 512 512"><path d="M195.1 9.5C198.1-5.3 211.2-16 226.4-16l59.8 0c15.2 0 28.3 10.7 31.3 25.5L332 79.5c14.1 6 27.3 13.7 39.3 22.8l67.8-22.5c14.4-4.8 30.2 1.2 37.8 14.4l29.9 51.8c7.6 13.2 4.9 29.8-6.5 39.9L447 233.3c.9 7.4 1.3 15 1.3 22.7s-.5 15.3-1.3 22.7l53.4 47.5c11.4 10.1 14 26.8 6.5 39.9l-29.9 51.8c-7.6 13.1-23.4 19.2-37.8 14.4l-67.8-22.5c-12.1 9.1-25.3 16.7-39.3 22.8l-14.4 69.9c-3.1 14.9-16.2 25.5-31.3 25.5l-59.8 0c-15.2 0-28.3-10.7-31.3-25.5l-14.4-69.9c-14.1-6-27.2-13.7-39.3-22.8L73.5 432.3c-14.4 4.8-30.2-1.2-37.8-14.4L5.8 366.1c-7.6-13.2-4.9-29.8 6.5-39.9l53.4-47.5c-.9-7.4-1.3-15-1.3-22.7s.5-15.3 1.3-22.7L12.3 185.8c-11.4-10.1-14-26.8-6.5-39.9L35.7 94.1c7.6-13.2 23.4-19.2 37.8-14.4l67.8 22.5c12.1-9.1 25.3-16.7 39.3-22.8L195.1 9.5zM256.3 336a80 80 0 1 0 -.6-160 80 80 0 1 0 .6 160z"/></symbol>
   <symbol id="i-search" viewBox="0 0 512 512"><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376C296.3 401.1 253.9 416 208 416 93.1 416 0 322.9 0 208S93.1 0 208 0 416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"/></symbol>
   <symbol id="i-play" viewBox="0 0 448 512"><path d="M91.2 36.9c-12.4-6.8-27.4-6.5-39.6 .7S32 57.9 32 72l0 368c0 14.1 7.5 27.2 19.6 34.4s27.2 7.5 39.6 .7l336-184c12.8-7 20.8-20.5 20.8-35.1s-8-28.1-20.8-35.1l-336-184z"/></symbol>
@@ -257,6 +260,9 @@ const S = {
   sty: saved.sty || "Ember",
   light: !!saved.light,
   liked: saved.liked || [],
+  downloads: saved.downloads || [],
+  downloadedIds: new Set(),
+  downloading: new Set(),
   recent: saved.recent || [],
   stats: saved.stats || { plays: 0, seconds: 0, byTrack: {} },
   eq: saved.eq || { enabled: false, preset: "Flat", bands: [0,0,0,0,0] }
@@ -270,10 +276,19 @@ function persist() {
       autoplay: S.autoplay,
       speed: S.speed,
       liked: S.liked.slice(0, 200),
+      downloads: S.downloads.slice(0, 200),
       recent: S.recent.slice(0, 60),
       stats: S.stats,
       eq: S.eq
     }));
+  } catch {}
+}
+
+function syncDownloads() {
+  if (!window.RaagnixBridge?.getDownloadedIds) return;
+  try {
+    const ids = JSON.parse(window.RaagnixBridge.getDownloadedIds() || "[]");
+    S.downloadedIds = new Set(ids);
   } catch {}
 }
 
@@ -383,6 +398,9 @@ function parseItem(raw) {
     const title = textOf(cols[0]?.musicResponsiveListItemFlexColumnRenderer?.text);
     const sub = cols.slice(1).map(c => textOf(c?.musicResponsiveListItemFlexColumnRenderer?.text)).filter(Boolean).join(" · ");
     let t = navTarget(r.navigationEndpoint);
+    if (!t.videoId && !t.browseId) {
+      t = navTarget(cols[0]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.[0]?.navigationEndpoint);
+    }
     if (!t.videoId && r.overlay?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer?.playNavigationEndpoint) {
       t = navTarget(r.overlay.musicItemThumbnailOverlayRenderer.content.musicPlayButtonRenderer.playNavigationEndpoint);
     }
@@ -571,8 +589,13 @@ async function doSearch(q) {
   S.searchResults = [];
   render();
   try {
-    const res = await callInnerTube("search", { query: S.searchQuery });
-    S.searchResults = collectSections(res);
+    let res = await callInnerTube("search", { query: S.searchQuery });
+    let secs = collectSections(res);
+    if (!secs.length) {
+      res = await callInnerTube("search", { query: S.searchQuery, params: "EgWKAQIIAWoSEAMQBBAFEAkQChAVEBAQERAV" });
+      secs = collectSections(res);
+    }
+    S.searchResults = secs;
   } catch (e) {
     toast("Search failed: " + e.message);
   } finally {
@@ -817,6 +840,36 @@ async function loadLyrics(track) {
   } catch {}
 }
 
+function isDownloaded(it) { return !!(it?.videoId && S.downloadedIds.has(it.videoId)); }
+function toggleDownload(it) {
+  if (!it?.videoId) return;
+  if (!window.RaagnixBridge?.downloadTrack) { toast("Download requires Android app"); return; }
+  if (isDownloaded(it)) {
+    window.RaagnixBridge.deleteDownload(it.videoId);
+    S.downloadedIds.delete(it.videoId);
+    S.downloads = S.downloads.filter(x => x.videoId !== it.videoId);
+    persist();
+    toast(`Removed "${it.title}" from downloads`);
+    render(); renderFS();
+    return;
+  }
+  if (S.downloading.has(it.videoId)) return;
+  S.downloading.add(it.videoId);
+  if (!S.downloads.some(x => x.videoId === it.videoId)) S.downloads.unshift(it);
+  persist();
+  toast(`Downloading "${it.title}"...`);
+  window.RaagnixBridge.downloadTrack(it.videoId);
+  render(); renderFS();
+}
+window.__onDownloadDone = (videoId, ok, msg) => {
+  S.downloading.delete(videoId);
+  if (ok) S.downloadedIds.add(videoId);
+  else S.downloads = S.downloads.filter(x => x.videoId !== videoId);
+  persist();
+  toast(msg || (ok ? "Downloaded" : "Download failed"));
+  render(); renderFS();
+};
+
 function isLiked(it) { return S.liked.some(x => x.videoId === it.videoId); }
 function toggleLike(it) {
   if (!it?.videoId) return;
@@ -861,6 +914,8 @@ function rowHtml(it, ctxId) {
   const payload = esc(JSON.stringify(it));
   const cur = S.current && S.current.videoId === it.videoId ? " cur" : "";
   const likedCls = isLiked(it) ? " on" : "";
+  const dlDone = isDownloaded(it);
+  const dlBusy = S.downloading.has(it.videoId);
   return `<div class="row${cur}">
     ${artHtml(it.thumb)}
     <button class="row-info" data-item="${payload}" data-ctx="${ctxId}">
@@ -868,8 +923,8 @@ function rowHtml(it, ctxId) {
       <small>${esc(it.subtitle || it.duration || "")}</small>
     </button>
     <button class="ib" data-qadd="${payload}" aria-label="Add to queue">${I("plus")}</button>
+    ${it.videoId ? `<button class="ib${dlDone?" on":""}" data-dl="${payload}" aria-label="Download">${I(dlDone ? "check" : "download")}${dlBusy ? "" : ""}</button>` : `<span></span>`}
     <button class="ib${likedCls}" data-like="${payload}" aria-label="Like">${I("heart")}</button>
-    <button class="ib" data-item="${payload}" data-ctx="${ctxId}" aria-label="Play">${I("play")}</button>
   </div>`;
 }
 
@@ -909,9 +964,9 @@ function renderTopBar() {
   const showBack = S.view === "detail" || S.view === "search";
   return `<div class="top">
     ${showBack ? `<button class="back-btn" id="btn-back" aria-label="Back">${I("back")}</button>` : `<div class="brand-dot">${I("music")}</div>`}
-    <form class="srch" id="srch-form">
-      ${I("search")}
-      <input id="srch-in" type="search" placeholder="Search songs, albums, artists..." value="${esc(S.searchQuery)}">
+    <form class="srch" id="srch-form" action="javascript:void(0)">
+      <input id="srch-in" type="search" enterkeyhint="search" placeholder="Search songs, albums, artists..." value="${esc(S.searchQuery)}">
+      <button type="submit" class="srch-go" aria-label="Search">${I("search")}</button>
     </form>
   </div>`;
 }
@@ -941,21 +996,26 @@ function render() {
     body += S.podcastLoading ? skeletonCardsHtml() : (S.podcastSections.length ? renderSections(S.podcastSections, "pod") : `<div class="skeleton">No podcasts found.</div>`);
   } else if (S.view === "library") {
     const topTracks = Object.entries(S.stats.byTrack || {}).sort((a, b) => b[1].count - a[1].count).slice(0, 5);
+    const dlItems = S.downloads.filter(x => S.downloadedIds.has(x.videoId));
     CTX.liked = S.liked;
+    CTX.downloads = dlItems;
     CTX.recent = S.recent;
     body = `<h2 style="margin-top:0">Library</h2>
       <div class="stat-grid">
         <div class="stat-box"><b>${S.stats.plays || 0}</b><span>Tracks played</span></div>
         <div class="stat-box"><b>${fmtHours(S.stats.seconds)}</b><span>Listening time</span></div>
-        <div class="stat-box"><b>${S.liked.length}</b><span>Saved songs</span></div>
+        <div class="stat-box"><b>${dlItems.length}</b><span>Downloaded</span></div>
       </div>
       <div class="chips">
         <button class="chip${S.libTab==="liked"?" on":""}" data-libtab="liked">Saved (${S.liked.length})</button>
+        <button class="chip${S.libTab==="downloads"?" on":""}" data-libtab="downloads">Offline (${dlItems.length})</button>
         <button class="chip${S.libTab==="recent"?" on":""}" data-libtab="recent">History (${S.recent.length})</button>
         <button class="chip${S.libTab==="stats"?" on":""}" data-libtab="stats">Top Played</button>
       </div>`;
     if (S.libTab === "liked") {
       body += S.liked.length ? S.liked.map(it => rowHtml(it, "liked")).join("") : `<div class="skeleton">Tap the heart on any song to save it here.</div>`;
+    } else if (S.libTab === "downloads") {
+      body += dlItems.length ? dlItems.map(it => rowHtml(it, "downloads")).join("") : `<div class="skeleton">Tap the download icon on any song to save it for offline playback.</div>`;
     } else if (S.libTab === "recent") {
       body += S.recent.length ? S.recent.map(it => rowHtml(it, "recent")).join("") : `<div class="skeleton">Play a song to build your listening history.</div>`;
     } else {
@@ -1054,6 +1114,7 @@ function renderFS() {
       </div>
       <div class="fs-pills">
         <button class="pill-btn" id="fs-speed">${S.speed}x speed</button>
+        <button class="pill-btn" id="fs-dl">${isDownloaded(S.current) ? "Downloaded" : "Download"}</button>
         <button class="pill-btn" id="fs-auto">${S.autoplay ? "Autoplay: On" : "Autoplay: Off"}</button>
       </div>
     ` : S.fsTab === "lyrics" ? `
@@ -1104,6 +1165,8 @@ document.addEventListener("click", e => {
   }
   const qadd = e.target.closest("[data-qadd]");
   if (qadd) { addToQueue(JSON.parse(qadd.dataset.qadd)); return; }
+  const dlBtn = e.target.closest("[data-dl]");
+  if (dlBtn) { toggleDownload(JSON.parse(dlBtn.dataset.dl)); return; }
   const likeBtn = e.target.closest("[data-like]");
   if (likeBtn) { toggleLike(JSON.parse(likeBtn.dataset.like)); return; }
   const itemBtn = e.target.closest("[data-item]");
@@ -1191,6 +1254,7 @@ document.addEventListener("click", e => {
     return;
   }
   if (e.target.closest("#fs-auto")) { S.autoplay = !S.autoplay; persist(); renderFS(); return; }
+  if (e.target.closest("#fs-dl")) { toggleDownload(S.current); return; }
   if (e.target.closest("#pb-open")) { S.fs = true; renderFS(); return; }
   if (e.target.closest("#pb-pp") || e.target.closest("#fs-pp")) { togglePlay(); return; }
   if (e.target.closest("#pb-prev") || e.target.closest("#fs-pv")) { prevTrack(); return; }
@@ -1205,6 +1269,14 @@ document.addEventListener("submit", e => {
   if (e.target.id === "srch-form") {
     e.preventDefault();
     doSearch($("#srch-in").value);
+  }
+});
+
+document.addEventListener("keydown", e => {
+  if (e.target && e.target.id === "srch-in" && (e.key === "Enter" || e.keyCode === 13)) {
+    e.preventDefault();
+    e.target.blur();
+    doSearch(e.target.value);
   }
 });
 
@@ -1245,6 +1317,7 @@ document.addEventListener("pointerup", () => {
 
 applyTheme();
 applyEqToBridge();
+syncDownloads();
 render();
 loadHome();
 </script>

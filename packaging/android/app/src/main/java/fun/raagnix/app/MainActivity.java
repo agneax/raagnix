@@ -26,6 +26,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -222,7 +224,8 @@ public class MainActivity extends Activity {
         public void innerTube(final String reqId, final String endpoint, final String payloadJson, final String clientKind) {
             executor.execute(() -> {
                 try {
-                    String resp = postInnerTube("https://music.youtube.com/youtubei/v1/", endpoint, payloadJson, clientKind, "");
+                    String vd = ensureVisitorData();
+                    String resp = postInnerTube("https://music.youtube.com/youtubei/v1/", endpoint, payloadJson, clientKind, vd);
                     evalJS("window.__onBridgeResult && window.__onBridgeResult(" + JSONObject.quote(reqId) + ", true, " + JSONObject.quote(resp) + ");");
                 } catch (Exception e) {
                     String err = e.getMessage() != null ? e.getMessage() : e.toString();
@@ -261,7 +264,91 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void playVideo(final String videoId) {
             final int token = ++currentPlayToken;
+            File localFile = getDownloadFile(videoId);
+            if (localFile.exists() && localFile.length() > 1024) {
+                ResolvedStream localStream = new ResolvedStream(android.net.Uri.fromFile(localFile).toString(), BROWSER_UA, false, 99);
+                mainHandler.post(() -> {
+                    if (token != currentPlayToken) return;
+                    startExoPlayer(videoId, localStream, token);
+                });
+                return;
+            }
             resolveAndStart(videoId, 0, token);
+        }
+
+        @JavascriptInterface
+        public void downloadTrack(final String videoId) {
+            executor.execute(() -> {
+                HttpURLConnection conn = null;
+                File partFile = null;
+                try {
+                    File dest = getDownloadFile(videoId);
+                    if (dest.exists() && dest.length() > 1024) {
+                        evalJS("window.__onDownloadDone && window.__onDownloadDone(" + JSONObject.quote(videoId) + ", true, 'Already downloaded');");
+                        return;
+                    }
+                    ResolvedStream stream = resolveAudioStream(videoId, 0);
+                    if (stream == null || stream.url == null || stream.url.isEmpty()) {
+                        throw new Exception("Could not resolve audio stream");
+                    }
+                    File dir = dest.getParentFile();
+                    if (dir != null && !dir.exists()) dir.mkdirs();
+                    partFile = new File(dir, videoId + ".part");
+                    URL url = new URL(stream.url);
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("GET");
+                    conn.setConnectTimeout(10000);
+                    conn.setReadTimeout(20000);
+                    conn.setRequestProperty("User-Agent", stream.userAgent);
+                    if (stream.isWeb) {
+                        conn.setRequestProperty("Origin", "https://music.youtube.com");
+                        conn.setRequestProperty("Referer", "https://music.youtube.com/");
+                    }
+                    int code = conn.getResponseCode();
+                    if (code >= 400) throw new Exception("HTTP " + code);
+                    try (InputStream is = conn.getInputStream(); FileOutputStream fos = new FileOutputStream(partFile)) {
+                        byte[] buf = new byte[16384];
+                        int n;
+                        while ((n = is.read(buf)) != -1) {
+                            fos.write(buf, 0, n);
+                        }
+                    }
+                    if (!partFile.renameTo(dest)) {
+                        throw new Exception("Failed to save file");
+                    }
+                    evalJS("window.__onDownloadDone && window.__onDownloadDone(" + JSONObject.quote(videoId) + ", true, 'Saved for offline');");
+                } catch (Throwable e) {
+                    if (partFile != null && partFile.exists()) partFile.delete();
+                    String msg = e.getMessage() != null ? e.getMessage() : "Download failed";
+                    evalJS("window.__onDownloadDone && window.__onDownloadDone(" + JSONObject.quote(videoId) + ", false, " + JSONObject.quote(msg) + ");");
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void deleteDownload(final String videoId) {
+            executor.execute(() -> {
+                File f = getDownloadFile(videoId);
+                if (f.exists()) f.delete();
+            });
+        }
+
+        @JavascriptInterface
+        public String getDownloadedIds() {
+            JSONArray arr = new JSONArray();
+            File dir = new File(getFilesDir(), "downloads");
+            File[] files = dir.listFiles();
+            if (files != null) {
+                for (File f : files) {
+                    String name = f.getName();
+                    if (name.endsWith(".m4a") && f.length() > 1024) {
+                        arr.put(name.substring(0, name.length() - 4));
+                    }
+                }
+            }
+            return arr.toString();
         }
 
         @JavascriptInterface
@@ -375,6 +462,11 @@ public class MainActivity extends Activity {
                 return "{\"enabled\":false,\"bands\":5,\"minMb\":-1500,\"maxMb\":1500}";
             }
         }
+    }
+
+    private File getDownloadFile(String videoId) {
+        String safe = videoId.replaceAll("[^a-zA-Z0-9_-]", "_");
+        return new File(new File(getFilesDir(), "downloads"), safe + ".m4a");
     }
 
     private void resolveAndStart(final String videoId, final int startAttempt, final int token) {

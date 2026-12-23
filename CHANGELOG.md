@@ -2,6 +2,12 @@
 
 All notable changes to **Raagnix** are documented in this file.
 
+## [1.2.10] - 2026-12-23
+
+### Fixed
+- **Mobile Search**: Passed `visitorData` to all InnerTube `innerTube()` bridge calls, added an explicit submit button & Enter-key handler for Android soft keyboards, extracted `navigationEndpoint` from flex-column title runs, and added a Songs-filter search fallback.
+- **Mobile Offline Downloads**: Added native `downloadTrack`, `deleteDownload`, and `getDownloadedIds` in `MainActivity.java` saving `.m4a` audio files into app storage for instant offline ExoPlayer playback, plus Download buttons on track rows & fullscreen player and an `Offline` tab in Library.
+
 ## [1.2.9] - 2026-12-23
 
 ### Fixed

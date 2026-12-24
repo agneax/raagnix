@@ -89,6 +89,10 @@ func Run() {
 		a.every(freeOSMemoryInterval, debug.FreeOSMemory)
 		a.watchSettings()
 		a.watchAgneaXTheme()
+		a.startLocalScan()
+		if len(os.Args) > 1 {
+			a.openLocalArgs(os.Args[1:], "")
+		}
 		a.every(flushInterval, func() { a.update(a.flushScrobbles) })
 		a.desktop.win.OnClosed(a.stopTicking)
 		mygo.App.OnQuit(a.shutdown)

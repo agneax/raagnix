@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -20,14 +21,15 @@ import (
 const downloadTimeout = 30 * time.Minute
 
 type downloads struct {
-	dir     string
-	lib     offline.Library
-	writer  offline.Writer
-	queue   []pendingSong
-	active  pendingSong
-	job     task
-	release func()
-	version int
+	dir        string
+	lib        offline.Library
+	writer     offline.Writer
+	localSongs []youtube.MusicItem
+	queue      []pendingSong
+	active     pendingSong
+	job        task
+	release    func()
+	version    int
 }
 
 type pendingSong struct {
@@ -42,6 +44,12 @@ func (a *app) openDownloads(dir string) {
 }
 
 func (a *app) downloaded(videoID string) string {
+	if path, ok := strings.CutPrefix(videoID, localTrackPrefix); ok {
+		if info, err := os.Stat(path); err == nil && !info.IsDir() {
+			return path
+		}
+		return ""
+	}
 	d := &a.downloads
 	song, ok := d.lib.Song(videoID)
 	if !ok || d.dir == "" {
@@ -316,19 +324,22 @@ func (a *app) syncDownloadsPage() {
 	}
 	p.downloads, p.loadedAt, p.rowsDirty = d.version, time.Now(), true
 	var sections []youtube.MusicSection
+	if len(d.localSongs) > 0 {
+		sections = append(sections, youtube.MusicSection{Title: "Local Drive Songs", Items: d.localSongs})
+	}
 	if len(d.lib.Collections) > 0 {
 		items := make([]youtube.MusicItem, len(d.lib.Collections))
 		for i, collection := range d.lib.Collections {
 			items[i] = collection.Item
 		}
-		sections = append(sections, youtube.MusicSection{Title: "Albums and playlists", Items: items})
+		sections = append(sections, youtube.MusicSection{Title: "Downloaded Albums & Playlists (Optional)", Items: items})
 	}
 	if len(d.lib.Songs) > 0 {
 		items := make([]youtube.MusicItem, len(d.lib.Songs))
 		for i, song := range d.lib.Songs {
 			items[i] = song.Item
 		}
-		sections = append(sections, youtube.MusicSection{Title: "Songs", Items: items})
+		sections = append(sections, youtube.MusicSection{Title: "Downloaded Songs (Optional)", Items: items})
 	}
 	p.feed = pageState{sections: sections}
 }

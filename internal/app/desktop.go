@@ -424,8 +424,11 @@ func (a *app) setupDesktop() {
 	if runtime.GOOS == "darwin" {
 		mygo.ClearNotifications()
 	}
-	mygo.App.OnSecondInstance(func(_ []string, _ string) {
-		a.update(a.desktop.bringToFront)
+	mygo.App.OnSecondInstance(func(args []string, cwd string) {
+		a.update(func() {
+			a.desktop.bringToFront()
+			a.openLocalArgs(args, cwd)
+		})
 	})
 	mygo.App.OnOpenURL(func(raw string) {
 		if target, ok := parseAppURL(raw); ok {

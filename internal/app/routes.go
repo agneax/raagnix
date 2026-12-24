@@ -101,7 +101,7 @@ func appRoutes() []route {
 			},
 		},
 		{
-			id: routeDownloads, empty: emptyMessage{"No downloads yet", "Download songs, albums and playlists to play them offline."}, pattern: "/downloads", title: "Downloads", rail: &railEntry{label: "Saved", icon: m3.IconDownload, filled: m3.IconDownloadFilled}, heading: heading("Downloads"), nav: routeDownloads, source: "Downloads", appOwned: true,
+			id: routeDownloads, empty: emptyMessage{"No local music found", "Add audio files anywhere on your drive or download songs to play them offline."}, pattern: "/downloads", title: "Local", rail: &railEntry{label: "Local", icon: m3.IconDownload, filled: m3.IconDownloadFilled}, heading: heading("Local Music"), nav: routeDownloads, source: "Local Music", appOwned: true,
 		},
 		{
 			id: routeSettings, pattern: "/settings", title: "Settings", rail: &railEntry{label: "Settings", action: keymap.Settings, icon: m3.IconSettings, filled: m3.IconSettings, footer: true}, heading: heading("Settings"), nav: routeSettings, appOwned: true,

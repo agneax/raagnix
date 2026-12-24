@@ -241,58 +241,7 @@ func settingLabel(c *ui.Context, title, body string) ui.Element {
 
 func (a *app) appearanceCard(c *ui.Context) {
 	sc := m3.Of(c).Scheme
-	th := m3.Of(c)
 	a.settingsCard(c, "Appearance", m3.IconPalette, func() {
-		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
-			settingLabel(c, "Theme", "Follow the desktop, or stay light or dark.").Grow(1)
-			mode := int(th.Mode)
-			if m3.ButtonGroup(c, "mode", &mode, []string{"System", "Light", "Dark"}, nil) {
-				a.settings.SetMode(m3.Modes()[mode])
-				a.saveSettings()
-			}
-		})
-
-		ui.Row(c).Gap(16).AlignItems(ui.Center).Wrap().Children(func() {
-			settingLabel(c, "Colour source", "").Grow(1)
-			source := 0
-			if a.settings.Matugen {
-				source = 2
-			} else if a.settings.Dynamic {
-				source = 1
-			}
-			if m3.ButtonGroup(c, "colour-source", &source, []string{"Fixed", "Artwork", "Matugen"}, nil) {
-				a.settings.Dynamic, a.settings.Matugen = source == 1, source == 2
-				a.saveSettings()
-			}
-		})
-		if a.settings.Matugen && a.colors == nil {
-			m3.Text(c, m3.BodyMedium, "Waiting for colors.json from matugen.").TextColor(sc.OnSurfaceVariant)
-		}
-
-		if !a.settings.Dynamic && !a.settings.Matugen {
-			ui.Column(c).Gap(14).Children(func() {
-				settingLabel(c, "Colour", "Every colour in the app grows from this one.")
-				ui.Row(c).Gap(8).Wrap().Children(func() {
-					for _, swatch := range swatches {
-						if a.swatch(c, swatch.name, swatch.hex) {
-							a.settings.Seed, a.settings.Dynamic, a.settings.Matugen = swatch.hex, false, false
-							a.saveSettings()
-						}
-					}
-				})
-				ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
-					m3.Text(c, m3.LabelLarge, "Hue").TextColor(sc.OnSurfaceVariant).Width(36).Shrink(0)
-					hue, _ := m3.HueOf(th.Seed)
-					value := hue
-					slider := m3.Slider(c, &value, 0, 360, m3.SliderSpec{Label: "Hue", Thickness: 16, Hue: true, Key: "hue"})
-					if slider.Changed() {
-						a.settings.Seed, a.settings.Dynamic, a.settings.Matugen = settings.SeedHex(m3.FromHue(value)), false, false
-						a.saveSettings()
-					}
-				})
-			})
-		}
-
 		if !a.settings.Matugen {
 			ui.Column(c).Gap(14).Children(func() {
 				settingLabel(c, "Palette", "How boldly the colour is used.")

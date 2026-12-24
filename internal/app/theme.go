@@ -23,20 +23,37 @@ type themeState struct {
 	previewSeed             ui.Color
 	previewDark             bool
 	buttonsDark, buttonsSet bool
+	agneaxInit              bool
+	hasAgneaxDark           bool
+	agneaxDark              bool
+	hasAgneaxSeed           bool
+	agneaxSeed              ui.Color
 }
 
-const themeGlide = 420 * time.Millisecond
+const themeGlide = 180 * time.Millisecond
 
 func (a *app) resolveTheme(c *ui.Context) *m3.Theme {
 	t := &a.theme
+	if !t.agneaxInit {
+		snap := readAgneaXTheme()
+		t.agneaxInit = true
+		t.hasAgneaxDark, t.agneaxDark = snap.hasDark, snap.dark
+		t.hasAgneaxSeed, t.agneaxSeed = snap.hasSeed, snap.seed
+	}
 	cfg := a.settings.Theme(fonts.UIFont)
-	if a.settings.Dynamic && !a.settings.Matugen && t.dynamicOK {
+	cfg.Mode = m3.System
+	if t.hasAgneaxSeed {
+		cfg.Seed = t.agneaxSeed
+	} else if a.settings.Dynamic && !a.settings.Matugen && t.dynamicOK {
 		cfg.Seed = t.dynamic
 	}
 	if a.settings.Matugen {
 		cfg.Colors = a.colors
 	}
 	dark := c.Theme().Dark
+	if t.hasAgneaxDark {
+		dark = t.agneaxDark
+	}
 	if t.cached == nil || t.cachedCfg != cfg || t.cachedDark != dark {
 		t.cached, t.cachedCfg, t.cachedDark = m3.New(cfg, dark), cfg, dark
 	}

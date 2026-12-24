@@ -95,7 +95,7 @@ const (
 
 func Defaults() Settings {
 	return Settings{
-		Seed: "#f45b22", Mode: "dark", Dynamic: false, Style: int(m3.Gradient), RailExpanded: true, Volume: 70, AutoPlay: true, CacheSongs: audio.DefaultLimit, NotifyTrack: runtime.GOOS != "darwin", ShowTray: runtime.GOOS != "darwin", TrayMark: TrayMarkWordmark,
+		Seed: "#ff7800", Mode: "system", Dynamic: false, Style: int(m3.Gradient), RailExpanded: true, Volume: 70, AutoPlay: true, CacheSongs: audio.DefaultLimit, NotifyTrack: runtime.GOOS != "darwin", ShowTray: runtime.GOOS != "darwin", TrayMark: TrayMarkWordmark,
 		Zoom: DefaultZoom, ShowNotch: true, CrossfadeSeconds: DefaultCrossfade, WavyProgress: true,
 	}
 }

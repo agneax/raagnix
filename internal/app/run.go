@@ -88,6 +88,7 @@ func Run() {
 		a.every(persistInterval, func() { a.update(a.persistPlayback) })
 		a.every(freeOSMemoryInterval, debug.FreeOSMemory)
 		a.watchSettings()
+		a.watchAgneaXTheme()
 		a.every(flushInterval, func() { a.update(a.flushScrobbles) })
 		a.desktop.win.OnClosed(a.stopTicking)
 		mygo.App.OnQuit(a.shutdown)

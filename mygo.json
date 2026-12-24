@@ -1,15 +1,15 @@
 {
   "name": "Raagnix",
   "identifier": "fun.raagnix.desktop",
-  "version": "1.2.16",
-  "versionCode": 136,
+  "version": "1.2.17",
+  "versionCode": 137,
   "out": "build",
   "urlSchemes": ["raagnix"],
   "macos": {
     "icon": "assets/AppIcon.icns",
     "infoPlist": {
-      "CFBundleVersion": "136",
-      "CFBundleShortVersionString": "1.2.16"
+      "CFBundleVersion": "137",
+      "CFBundleShortVersionString": "1.2.17"
     }
   },
   "updates": {

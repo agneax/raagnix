@@ -312,6 +312,7 @@ const S = {
   fsTab: "art",
   optTrack: null,
   lyrics: [],
+  lyricsLoading: false,
   lyricsFor: "",
   lastLyricIdx: -1,
   sty: saved.sty || "Ember",
@@ -713,6 +714,7 @@ function startTrack(track) {
   S.pos = 0;
   S.dur = 0;
   S.lyrics = [];
+  S.lyricsLoading = true;
   S.lyricsFor = track.videoId;
   S.lastLyricIdx = -1;
 
@@ -836,9 +838,74 @@ window.__handleAndroidBack = () => {
 
 function cleanTitle(t) {
   return String(t || "")
+    .replace(/\s*[\(\[]\s*from\s+["']?[^\)\]]+["']?\s*[\)\]]/gi, "")
+    .replace(/\s*-\s*from\s+["']?[^-]+$/gi, "")
     .replace(/\s*[\(\[](?:official\s+)?(?:music\s+|lyrical\s+|lyric\s+|full\s+|4k\s+|hd\s+)?(?:video|audio|mv|visualizer|teaser|lyrics?|live|explicit)[\)\]]/gi, "")
     .replace(/\s*[\(\[](?:feat\.?|ft\.?)\s+[^\)\]]+[\)\]]/gi, "")
     .replace(/\s*\|.*$/, "").trim();
+}
+function extractArtist(sub) {
+  const parts = String(sub || "").split(/[·•]/).map(s => s.trim()).filter(Boolean);
+  for (const p of parts) {
+    if (/^(song|video|episode|podcast|single|album|playlist)$/i.test(p)) continue;
+    if (/^\d+:\d+(:\d+)?$/.test(p)) continue;
+    if (/^\d+(\.\d+)?[KMB]?\s*(views|plays)$/i.test(p)) continue;
+    return p.split(",")[0].split("&")[0].trim();
+  }
+  return "";
+}
+function findTimedLyrics(node) {
+  if (!node || typeof node !== "object") return null;
+  if (Array.isArray(node.timedLyricsData)) {
+    return node.timedLyricsData.map(x => {
+      const ms = parseInt(x?.cueRange?.startTimeMilliseconds, 10);
+      const text = String(x?.lyricLine || "").trim();
+      return !isNaN(ms) && text ? { at: ms / 1000, text } : null;
+    }).filter(Boolean);
+  }
+  if (Array.isArray(node)) {
+    for (const item of node) { const r = findTimedLyrics(item); if (r && r.length) return r; }
+  } else {
+    for (const k of Object.keys(node)) { const r = findTimedLyrics(node[k]); if (r && r.length) return r; }
+  }
+  return null;
+}
+function findPlainDescription(node) {
+  if (!node || typeof node !== "object") return "";
+  if (node.musicDescriptionShelfRenderer?.description) {
+    return textOf(node.musicDescriptionShelfRenderer.description);
+  }
+  if (Array.isArray(node)) {
+    for (const item of node) { const r = findPlainDescription(item); if (r) return r; }
+  } else {
+    for (const k of Object.keys(node)) { const r = findPlainDescription(node[k]); if (r) return r; }
+  }
+  return "";
+}
+async function fetchYouTubeLyrics(videoId) {
+  try {
+    const nextRes = await callInnerTube("next", { videoId, isAudioOnly: true });
+    const tabs = nextRes?.contents?.singleColumnMusicWatchNextResultsRenderer?.tabbedRenderer?.watchNextTabbedResultsRenderer?.tabs || [];
+    let browseId = "";
+    for (const tab of tabs) {
+      const tr = tab?.tabRenderer;
+      const pt = tr?.endpoint?.browseEndpoint?.browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType;
+      if (pt === "MUSIC_PAGE_TYPE_TRACK_LYRICS" || /^lyrics$/i.test(tr?.title || "")) {
+        browseId = tr?.endpoint?.browseEndpoint?.browseId || "";
+        break;
+      }
+    }
+    if (!browseId) return [];
+    try {
+      const timedRes = await callInnerTube("browse", { browseId }, "ANDROID_MUSIC");
+      const synced = findTimedLyrics(timedRes);
+      if (synced && synced.length) return synced;
+    } catch {}
+    const plainRes = await callInnerTube("browse", { browseId }, "WEB_REMIX");
+    const desc = findPlainDescription(plainRes);
+    if (desc) return desc.split("\n").map(s => s.trim()).filter(Boolean).map(t => ({ at: -1, text: t }));
+  } catch {}
+  return [];
 }
 function parseLrcData(data) {
   if (data?.syncedLyrics) {
@@ -852,18 +919,35 @@ function parseLrcData(data) {
 }
 async function loadLyrics(track) {
   const tClean = cleanTitle(track.title);
-  const artist = (track.subtitle || "").split("·")[0].trim();
+  const artist = extractArtist(track.subtitle);
   try {
     let lines = [];
-    try { lines = parseLrcData(await httpGetJson(`https://lrclib.net/api/get?track_name=${encodeURIComponent(tClean)}&artist_name=${encodeURIComponent(artist)}`)); } catch {}
-    if (!lines.length) {
-      const results = await httpGetJson(`https://lrclib.net/api/search?q=${encodeURIComponent(tClean + " " + artist)}`);
-      if (Array.isArray(results) && results.length) lines = parseLrcData(results.find(r => r.syncedLyrics) || results[0]);
+    if (tClean && artist) {
+      try { lines = parseLrcData(await httpGetJson(`https://lrclib.net/api/get?track_name=${encodeURIComponent(tClean)}&artist_name=${encodeURIComponent(artist)}`)); } catch {}
+    }
+    if (!lines.length && tClean) {
+      try {
+        const q = artist ? `${tClean} ${artist}` : tClean;
+        const results = await httpGetJson(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`);
+        if (Array.isArray(results) && results.length) lines = parseLrcData(results.find(r => r.syncedLyrics) || results[0]);
+      } catch {}
+    }
+    if (!lines.length && tClean && artist) {
+      try {
+        const results = await httpGetJson(`https://lrclib.net/api/search?q=${encodeURIComponent(tClean)}`);
+        if (Array.isArray(results) && results.length) lines = parseLrcData(results.find(r => r.syncedLyrics) || results[0]);
+      } catch {}
+    }
+    if (!lines.some(l => l.at >= 0)) {
+      const ytLines = await fetchYouTubeLyrics(track.videoId);
+      if (ytLines.length && (ytLines.some(l => l.at >= 0) || !lines.length)) lines = ytLines;
     }
     if (S.lyricsFor !== track.videoId) return;
-    S.lyrics = lines; S.lastLyricIdx = -1;
+    S.lyrics = lines; S.lyricsLoading = false; S.lastLyricIdx = -1;
     if (S.fs && S.fsTab === "lyrics") renderFS();
-  } catch {}
+  } catch {
+    if (S.lyricsFor === track.videoId) { S.lyricsLoading = false; if (S.fs && S.fsTab === "lyrics") renderFS(); }
+  }
 }
 
 function isDownloaded(it) { return !!(it?.videoId && S.downloadedIds.has(it.videoId)); }
@@ -1076,7 +1160,7 @@ function render() {
         <div class="chips" style="padding-top:8px">${Object.keys(EQ_PRESETS).map(p => `<button class="chip${S.eq.preset===p?" on":""}" data-eqp="${p}">${p}</button>`).join("")}</div>
         <div class="eq-bands">${eqLabels.map((lbl, idx) => { const val = S.eq.bands[idx] || 0; return `<div class="eq-row"><span>${lbl}</span><input type="range" min="-1500" max="1500" step="50" value="${val}" data-eqb="${idx}"><span>${(val/100).toFixed(1)}dB</span></div>`; }).join("")}</div>
       </div>
-      <div class="set"><h3>About</h3><div class="sr"><div>Raagnix Mobile<small>Echo-inspired UI · ExoPlayer + Live Notifications</small></div><span>v1.2.15</span></div></div>`;
+      <div class="set"><h3>About</h3><div class="sr"><div>Raagnix Mobile<small>Echo-inspired UI · ExoPlayer + Live Notifications</small></div><span>v1.2.16</span></div></div>`;
   }
   m.innerHTML = renderTopBar() + body;
   renderSuggestions();
@@ -1132,7 +1216,7 @@ function renderFS() {
         <button class="pill-btn" id="fs-speed">${S.speed}x</button>
       </div>
     ` : S.fsTab === "lyrics" ? `
-      <div class="ly" id="fs-ly">${S.lyrics.length ? S.lyrics.map((l, i) => `<button class="ly-line${i===curIdx?" on":""}" data-seek="${l.at}">${esc(l.text)}</button>`).join("") : `<div class="skeleton">No lyrics available for this track.</div>`}</div>
+      <div class="ly" id="fs-ly">${S.lyricsLoading ? `<div class="skeleton">Loading lyrics...</div>` : (S.lyrics.length ? S.lyrics.map((l, i) => `<button class="ly-line${i===curIdx?" on":""}" data-seek="${l.at}">${esc(l.text)}</button>`).join("") : `<div class="skeleton">No lyrics available for this track.</div>`)}</div>
     ` : S.fsTab === "dna" ? `
       <div class="ly">
         <div class="dna-card"><h3>Song DNA</h3>

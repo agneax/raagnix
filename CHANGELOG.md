@@ -2,6 +2,12 @@
 
 All notable changes to **Raagnix** are documented in this file.
 
+## [1.2.16] - 2026-12-24
+
+### Changed & Fixed
+- **New App Icon Across All Platforms**: Applied the obsidian-plum (`#170b12`) rounded-square music note icon with the warm gold-to-ember (`#ffc15a` → `#ff4a24`) gradient across `assets/icon.svg`, `resources/icon.svg`, `resources/icon.png`, `assets/AppIcon.icns`, and Android adaptive & mipmap launcher icons.
+- **Mobile Lyrics Fix & YouTube Music Fallback**: Fixed artist extraction from `Song · Artist · Duration` subtitles, stripped `(From "...")` noise from track titles, added `"Loading lyrics..."` state, and added native YouTube Music `timedLyricsData` (`ANDROID_MUSIC`) + `musicDescriptionShelfRenderer` (`WEB_REMIX`) lyrics fallback alongside LRCLIB.
+
 ## [1.2.15] - 2026-12-23
 
 ### Fixed
